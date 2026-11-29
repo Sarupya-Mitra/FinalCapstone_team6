@@ -62,20 +62,22 @@ def _correction():
 
 
 INVOICE_COLUMNS = ["invoice_id", "invoice_number", "invoice_date", "due_date", "currency",
-                   "subtotal", "tax_amount", "total_amount", "status"]
+                   "subtotal", "tax_amount", "total_amount", "status",
+                   "vendor_id", "duplicate_of_invoice_id"]
 
 
 def test_manual_entry_allowed_on_uploaded_invoice_and_marks_it_extracted(fake_db):
     conn = fake_db(
         "app.routers.invoices",
-        results=[(5, None, None, None, "USD", None, None, None, "uploaded"), []],
+        results=[(5, None, None, None, "USD", None, None, None, "uploaded", 1, None), None],
         descriptions=[INVOICE_COLUMNS],
     )
 
     result = invoices.correct_invoice(5, _correction(), current_user=CLERK)
 
     assert result["status"] == "extracted"
-    update = next(sql for sql, _ in conn.executed if sql.startswith("UPDATE invoices"))
+    update = next(sql for sql, _ in conn.executed
+                  if sql.startswith("UPDATE invoices") and "status" in sql)
     assert "status = 'extracted'" in update
     assert conn.committed
 
@@ -84,7 +86,7 @@ def test_manual_entry_allowed_on_uploaded_invoice_and_marks_it_extracted(fake_db
 def test_manual_entry_refused_after_submission(fake_db, status):
     fake_db(
         "app.routers.invoices",
-        results=[(5, "INV-9", None, None, "USD", 10, 0, 10, status)],
+        results=[(5, "INV-9", None, None, "USD", 10, 0, 10, status, 1, None)],
         descriptions=[INVOICE_COLUMNS],
     )
 

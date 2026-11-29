@@ -40,12 +40,15 @@ pip install -r requirements.txt
 copy .env.example .env          # Windows  (cp on macOS/Linux)
 #    Edit .env and set DB_PASSWORD to your local postgres password.
 #    The team's default local setup uses: DB_NAME=invoice_processing, DB_PASSWORD=Admin@123
-#    backend/.env is the ONLY env file for the backend: it also holds the AI agent's
-#    OPENROUTER_API_KEY / OPENROUTER_MODEL settings (there is no backend/agent/.env).
+#    backend/.env is the ONLY env file for the backend: it also holds the
+#    AI settings (there is no backend/agent/.env). Pick the LLM with AI_PROVIDER:
+#    local (Ollama/LM Studio, no key), openrouter, or foundry (Azure AI Foundry).
 
 # 5. Create the database and tables, and insert the sample data
 python init_db.py
 ```
+
+`init_db.py` also applies the raw-SQL migrations in `backend/sql/migrations/`. After pulling new code, run `python migrate.py` to apply only the new ones (`python migrate.py --status` lists them). Never edit a migration that has already been shared; add a new numbered file instead.
 
 You do **not** need to create the `invoice_processing` database by hand. `init_db.py` connects to the default `postgres` database and creates it if it is missing.
 

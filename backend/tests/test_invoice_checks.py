@@ -60,8 +60,9 @@ def test_missing_fields_are_listed():
     checks = _by_type(run_deterministic_checks(_invoice(due_date=None, tax_amount=None), [_item()]))
 
     assert checks["missing_field"]["result"] == "fail"
-    assert "due_date" in checks["missing_field"]["details"]
     assert "tax_amount" in checks["missing_field"]["details"]
+    # due_date is optional (many invoices have no due date)
+    assert "due_date" not in checks["missing_field"]["details"]
 
 
 def test_wrong_line_total_fails_with_line_numbers():
@@ -109,12 +110,12 @@ def test_duplicate_invoice_fails_and_names_original():
 
 def test_ai_checks_are_returned_when_model_works(monkeypatch):
     expected = [{"check_type": "missing_field", "result": "pass", "details": "[AI advisory] ok"}]
-    monkeypatch.setattr(invoices_module, "review_invoice_with_ai", lambda inv, items: expected)
+    monkeypatch.setattr(invoices_module, "review_invoice_with_ai", lambda inv, items, invoice_id=None: expected)
     assert run_ai_invoice_checks(_invoice(), []) == expected
 
 
 def test_ai_checks_are_skipped_when_model_fails(monkeypatch):
-    def boom(inv, items):
+    def boom(inv, items, invoice_id=None):
         raise AIAgentError("down", "timeout")
 
     monkeypatch.setattr(invoices_module, "review_invoice_with_ai", boom)

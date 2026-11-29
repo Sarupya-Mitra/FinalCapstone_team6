@@ -10,9 +10,10 @@ import os
 from datetime import date
 from decimal import Decimal as D
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 import models  # noqa: F401  (registers tables on Base.metadata)
+from migrate import apply_migrations
 from database import DB_NAME, Base, SessionLocal, check_connection, create_database_if_missing, engine
 from models import (
     Approver,
@@ -215,6 +216,17 @@ def seed(session) -> None:
     session.add_all([inv3, inv4, inv5, inv6, inv7])
 
 
+def drop_all_tables() -> None:
+    """Drop every table in the public schema, including the ones created by
+    raw-SQL migrations (which Base.metadata does not know about)."""
+    with engine.begin() as conn:
+        tables = conn.execute(
+            text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
+        ).scalars().all()
+        for table in tables:
+            conn.execute(text(f'DROP TABLE IF EXISTS "{table}" CASCADE'))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--reset", action="store_true", help="drop all tables before creating them")
@@ -228,10 +240,15 @@ def main() -> None:
     print("Connected:", check_connection().split(",")[0])
 
     if args.reset:
-        Base.metadata.drop_all(engine)
+        drop_all_tables()
         print("Dropped all tables.")
     Base.metadata.create_all(engine)
     print("Tables ready:", ", ".join(sorted(Base.metadata.tables)))
+
+    # Raw-SQL migrations (backend/sql/migrations) build on the base tables
+    print("Applying migrations...")
+    applied = apply_migrations()
+    print(f"{len(applied)} migration(s) applied." if applied else "Migrations up to date.")
 
     if args.no_seed:
         return

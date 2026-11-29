@@ -9,11 +9,12 @@ Error messages never contain the API key.
 import json
 import re
 import socket
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
-from agent import config
+from agent import config, telemetry
 
 
 class AIAgentError(Exception):
@@ -42,8 +43,43 @@ def _headers() -> dict:
     return headers
 
 
-def chat_completion(messages: list[dict], max_tokens: int = 2000) -> str:
-    """Send a chat request to the configured provider and return the assistant text."""
+def chat_completion(
+    messages: list[dict], max_tokens: int = 2000, step_name: str = "chat_completion"
+) -> str:
+    """
+    Send a chat request to the configured provider and return the assistant text.
+
+    Every call (successful or not) is recorded as an 'llm' step in
+    agent_steps with latency and token usage; see agent/telemetry.py.
+    """
+    usage: dict = {}
+    started = time.perf_counter()
+    try:
+        content = _request_completion(messages, max_tokens, usage)
+    except AIAgentError as e:
+        telemetry.record_step(
+            "llm", step_name, e.run_status,
+            latency_ms=_elapsed_ms(started),
+            prompt_tokens=usage.get("prompt_tokens"),
+            completion_tokens=usage.get("completion_tokens"),
+            error_message=str(e),
+        )
+        raise
+    telemetry.record_step(
+        "llm", step_name, "success",
+        latency_ms=_elapsed_ms(started),
+        prompt_tokens=usage.get("prompt_tokens"),
+        completion_tokens=usage.get("completion_tokens"),
+    )
+    return content
+
+
+def _elapsed_ms(started: float) -> int:
+    return int((time.perf_counter() - started) * 1000)
+
+
+def _request_completion(messages: list[dict], max_tokens: int, usage: dict) -> str:
+    """Perform the HTTP call; fills `usage` with token counts when reported."""
     if not config.AI_BASE_URL or not config.AI_MODEL:
         raise AIAgentError(f"AI provider '{config.AI_PROVIDER}' is not configured")
     if config.AI_KEY_REQUIRED and not config.AI_API_KEY:
@@ -85,6 +121,11 @@ def chat_completion(messages: list[dict], max_tokens: int = 2000) -> str:
         raise AIAgentError("AI provider is unreachable") from None
     except (ValueError, UnicodeDecodeError):
         raise AIAgentError("AI provider returned an invalid response") from None
+
+    if isinstance(body, dict) and isinstance(body.get("usage"), dict):
+        for key in ("prompt_tokens", "completion_tokens"):
+            if isinstance(body["usage"].get(key), int):
+                usage[key] = body["usage"][key]
 
     # OpenRouter can report upstream errors inside a 200 response
     if isinstance(body, dict) and body.get("error"):

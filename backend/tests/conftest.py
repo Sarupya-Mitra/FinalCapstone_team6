@@ -17,6 +17,9 @@ os.environ["DB_PASSWORD"] = "test_password"
 os.environ["JWT_SECRET_KEY"] = "unit-test-secret-key-that-is-long-enough-32b"
 os.environ["JWT_ALGORITHM"] = "HS256"
 os.environ["ACCESS_TOKEN_EXPIRE_MINUTES"] = "30"
+# Unit tests never write AI telemetry to a database
+os.environ["AI_TELEMETRY_ENABLED"] = "false"
+os.environ["AI_PROVIDER"] = "local"
 
 import pymupdf
 import pytest

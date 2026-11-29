@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     AI_TIMEOUT: float = 120
     # Upper bound on invoice text sent to the model
     AI_MAX_INPUT_CHARS: int = 20000
+    # Record every LLM/tool call in agent_runs / agent_steps
+    AI_TELEMETRY_ENABLED: bool = True
+    # Price of the ACTIVE provider/model in USD per 1M tokens (0 for local)
+    AI_COST_INPUT_PER_1M_TOKENS: float = 0
+    AI_COST_OUTPUT_PER_1M_TOKENS: float = 0
 
     # Local (Ollama default; LM Studio is http://localhost:1234/v1)
     LOCAL_LLM_BASE_URL: str = "http://localhost:11434/v1"

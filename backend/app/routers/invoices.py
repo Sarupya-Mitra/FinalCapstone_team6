@@ -682,7 +682,7 @@ def extract_invoice(
             # failed run is logged so the clerk can proceed manually.
 
             try:
-                ai_result = your_ai_agent(extracted_text)
+                ai_result = your_ai_agent(extracted_text, invoice_id=invoice_id)
             except AIAgentError as e:
                 insert_extraction_run(
                     cursor=cursor,
@@ -1625,7 +1625,7 @@ def run_deterministic_checks(invoice, items):
 
     return checks
 
-def run_ai_invoice_checks(invoice, items):
+def run_ai_invoice_checks(invoice, items, invoice_id=None):
     """
     Advisory AI review of the invoice (backend/agent).
 
@@ -1646,7 +1646,7 @@ def run_ai_invoice_checks(invoice, items):
     """
 
     try:
-        return review_invoice_with_ai(invoice, items)
+        return review_invoice_with_ai(invoice, items, invoice_id=invoice_id)
     except AIAgentError as e:
         print(f"AI invoice checks skipped ({e.run_status}): {e}")
         return []
@@ -1780,7 +1780,8 @@ def submit_invoice(
 
             ai_results = run_ai_invoice_checks(
                 invoice,
-                items
+                items,
+                invoice_id=invoice_id
             )
 
             # -----------------------------------------

@@ -14,6 +14,7 @@ from decimal import Decimal, InvalidOperation
 
 from agent import config
 from agent.client import AIAgentError, chat_completion, parse_json_response
+from agent.telemetry import agent_run
 from agent.prompts import CHECKS_SYSTEM_PROMPT, EXTRACTION_SYSTEM_PROMPT
 
 ALLOWED_CHECK_TYPES = {
@@ -120,7 +121,7 @@ def _sanitize_extraction(raw: dict) -> dict:
 # ------------------------------------------------------------------
 # Stage 1: field extraction
 # ------------------------------------------------------------------
-def your_ai_agent(extracted_text: str) -> dict:
+def your_ai_agent(extracted_text: str, invoice_id: int | None = None) -> dict:
     """
     Propose structured invoice fields from PDF text.
 
@@ -142,25 +143,31 @@ def your_ai_agent(extracted_text: str) -> dict:
     """
     text = _redact_sensitive(extracted_text)[: config.AI_MAX_INPUT_CHARS]
 
-    content = chat_completion([
-        {"role": "system", "content": EXTRACTION_SYSTEM_PROMPT},
-        {
-            "role": "user",
-            "content": f"<<<INVOICE_TEXT>>>\n{text}\n<<<END_INVOICE_TEXT>>>",
-        },
-    ])
+    with agent_run("extraction", invoice_id=invoice_id):
+        content = chat_completion(
+            [
+                {"role": "system", "content": EXTRACTION_SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": f"<<<INVOICE_TEXT>>>\n{text}\n<<<END_INVOICE_TEXT>>>",
+                },
+            ],
+            step_name="extract_invoice",
+        )
 
-    raw = parse_json_response(content)
-    if not isinstance(raw, dict):
-        raise AIAgentError("AI response was not a JSON object")
+        raw = parse_json_response(content)
+        if not isinstance(raw, dict):
+            raise AIAgentError("AI response was not a JSON object")
 
-    return _sanitize_extraction(raw)
+        return _sanitize_extraction(raw)
 
 
 # ------------------------------------------------------------------
 # Stage 2: advisory review before submission
 # ------------------------------------------------------------------
-def review_invoice_with_ai(invoice: dict, items: list[dict]) -> list[dict]:
+def review_invoice_with_ai(
+    invoice: dict, items: list[dict], invoice_id: int | None = None
+) -> list[dict]:
     """
     Advisory AI checks on a clerk-reviewed invoice.
 
@@ -187,15 +194,17 @@ def review_invoice_with_ai(invoice: dict, items: list[dict]) -> list[dict]:
         ],
     }
 
-    content = chat_completion(
-        [
-            {"role": "system", "content": CHECKS_SYSTEM_PROMPT},
-            {"role": "user", "content": json.dumps(payload, default=str)},
-        ],
-        max_tokens=1000,
-    )
+    with agent_run("review", invoice_id=invoice_id):
+        content = chat_completion(
+            [
+                {"role": "system", "content": CHECKS_SYSTEM_PROMPT},
+                {"role": "user", "content": json.dumps(payload, default=str)},
+            ],
+            max_tokens=1000,
+            step_name="review_invoice",
+        )
+        raw = parse_json_response(content)
 
-    raw = parse_json_response(content)
     raw_checks = raw.get("checks") if isinstance(raw, dict) else None
     if not isinstance(raw_checks, list):
         raise AIAgentError("AI response did not contain a checks list")
