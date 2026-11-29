@@ -16,6 +16,14 @@ Return ONLY one JSON object (no markdown, no commentary) with exactly these keys
   "tax_amount": number or null,
   "total_amount": number or null,
   "po_number": purchase order number referenced on the invoice (e.g. "PO-2026-0001") or null,
+  "vendor": {
+    "name": legal/trading name of the company that ISSUED the invoice (the seller, not the buyer) or null,
+    "address": the seller's postal address as one line, or null,
+    "email": the seller's email address or null,
+    "phone": the seller's phone number or null,
+    "tax_id": the seller's tax id (GSTIN / VAT / TIN) or null,
+    "website": the seller's website or null
+  },
   "items": [
     {
       "line_no": integer starting at 1,
@@ -35,6 +43,7 @@ Rules:
 - Convert dates to YYYY-MM-DD only when the date is unambiguous; otherwise null.
 - Include only line items whose quantity and unit price are explicitly stated.
 - Never output bank account numbers, IBAN/SWIFT codes or other banking data.
+- "vendor" describes the SELLER. Ignore "Bill to" / "Ship to" / customer details.
 """
 
 CHECKS_SYSTEM_PROMPT = """You are an invoice review assistant. Your findings are

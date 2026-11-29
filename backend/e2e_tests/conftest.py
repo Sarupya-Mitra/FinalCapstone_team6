@@ -37,6 +37,8 @@ os.environ.update({
     "AI_POLICY_REVIEW_ENABLED": "false",   # advisory LLM steps off: deterministic runs
     "AGENT_ORCHESTRATOR_ENABLED": "false",
     "VISION_ENABLED": "false",
+    "VENDOR_AGENT_ENABLED": "false",       # bulk upload: deterministic vendor matching
+    "BULK_WORKERS": "2",
 })
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))

@@ -83,6 +83,7 @@ class Settings(BaseSettings):
     #   BULK_LLM_CONCURRENCY  calls to the AI model at the same time. A local
     #                         Ollama model on CPU answers one at a time: keep 1.
     #                         Foundry / OpenRouter: 4-8.
+    BULK_WORKER_ENABLED: bool = True
     BULK_WORKERS: int = 3
     BULK_LLM_CONCURRENCY: int = 1
     BULK_MAX_FILES_PER_BATCH: int = 200

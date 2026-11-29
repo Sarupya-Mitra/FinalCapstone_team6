@@ -115,7 +115,28 @@ def _sanitize_extraction(raw: dict) -> dict:
         "tax_amount": _to_number(raw.get("tax_amount")),
         "total_amount": _to_number(raw.get("total_amount")),
         "po_number": _to_text(raw.get("po_number"), 50),
+        "vendor": _sanitize_vendor(raw.get("vendor")),
         "items": items,
+    }
+
+
+_EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+
+
+def _sanitize_vendor(raw) -> dict:
+    """The seller as printed on the invoice. Never bank data."""
+    raw = raw if isinstance(raw, dict) else {}
+    email = _to_text(raw.get("email"), 255)
+    phone = _to_text(raw.get("phone"), 30)
+    if phone and len(re.sub(r"\D", "", phone)) < 6:
+        phone = None
+    return {
+        "name": _to_text(raw.get("name"), 100),
+        "address": _to_text(raw.get("address"), 500),
+        "email": email.lower() if email and _EMAIL.match(email) else None,
+        "phone": phone,
+        "tax_id": _to_text(raw.get("tax_id"), 50),
+        "website": _to_text(raw.get("website"), 200),
     }
 
 
@@ -136,6 +157,7 @@ def your_ai_agent(extracted_text: str, invoice_id: int | None = None) -> dict:
             "tax_amount": 100.00,
             "total_amount": 1100.00,
             "po_number": "PO-2026-0001",
+            "vendor": {"name", "address", "email", "phone", "tax_id", "website"},
             "items": [{"line_no", "item_name", "quantity",
                        "unit_price", "line_total"}, ...]
         }

@@ -97,10 +97,24 @@ def test_sanitize_extraction_normalises_fields():
         "tax_amount": 100.0,
         "total_amount": 1100.0,
         "po_number": None,
+        "vendor": {"name": None, "address": None, "email": None, "phone": None,
+                   "tax_id": None, "website": None},
         "items": [
             {"line_no": 1, "item_name": "Paper", "quantity": 2.0, "unit_price": 500.0, "line_total": 1000.0}
         ],
     }
+
+
+def test_sanitize_extraction_keeps_the_seller_but_drops_junk():
+    vendor = _sanitize_extraction({"vendor": {
+        "name": " Nimbus Cloud Services ", "email": "Billing@Nimbus.IO", "phone": "12",
+        "tax_id": "null", "address": "1 Cloud St, Pune",
+    }})["vendor"]
+    assert vendor["name"] == "Nimbus Cloud Services"
+    assert vendor["email"] == "billing@nimbus.io"
+    assert vendor["phone"] is None          # too short to be a phone number
+    assert vendor["tax_id"] is None         # "null" is treated as missing
+    assert vendor["address"] == "1 Cloud St, Pune"
 
 
 @pytest.mark.parametrize(

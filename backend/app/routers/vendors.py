@@ -76,27 +76,32 @@ def get_vendor(
     finally:
         conn.close()
 
+def insert_vendor(cursor, vendor: VendorCreate, created_from: str = "manual") -> dict:
+    """INSERT a vendor in the caller's transaction (raises UniqueViolation on a duplicate name)."""
+    data = vendor.model_dump(exclude={"bank_account_number"})
+    data.update(_bank_columns(vendor.bank_account_number))
+    data["created_from"] = created_from
+    columns = list(data)
+    cursor.execute(
+        f"""
+        INSERT INTO vendors ({", ".join(columns)})
+        VALUES ({", ".join(["%s"] * len(columns))})
+        RETURNING {VENDOR_COLUMNS}
+        """,
+        [data[c] for c in columns],
+    )
+    return fetch_one_dict(cursor)
+
+
 @router.post("/",response_model=VendorResponse)
 def create_vendor(
         vendor: VendorCreate ,
         current_user :dict = Depends(require_role("clerk")),
 ):
-    data = vendor.model_dump(exclude={"bank_account_number"})
-    data.update(_bank_columns(vendor.bank_account_number))
-    columns = list(data)
-
     conn = get_connection_db()
     try:
         with conn.cursor() as cursor:
-            cursor.execute(
-                f"""
-                INSERT INTO vendors ({", ".join(columns)})
-                VALUES ({", ".join(["%s"] * len(columns))})
-                RETURNING {VENDOR_COLUMNS}
-                """,
-                [data[c] for c in columns],
-            )
-            row = fetch_one_dict(cursor)
+            row = insert_vendor(cursor, vendor)
             conn.commit()
             audit_details(entity_id=row["vendor_id"], vendor_name=row["vendor_name"])
             return row
