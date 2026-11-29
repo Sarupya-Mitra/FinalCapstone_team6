@@ -1,11 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile,File,Form
 from typing import Optional
-from pathlib import Path
-import uuid
+from pathlib import PurePath
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-import fitz
 import time,json
-import hashlib
 from decimal import Decimal
 from psycopg2 import IntegrityError
 from psycopg2.errors import UniqueViolation
@@ -17,30 +14,18 @@ from app.db.database import get_connection_db
 from app.schemas.purchase_order import InvoicePOLink
 from app.schemas.admin import CostCenterAssign
 from app.services.feedback import record_extraction_feedback
+from app.services.document_reader import DocumentReadError, read_document
+from app.services.invoice_intake import (
+    apply_extracted_fields, create_invoice, insert_extraction_run, prepare_upload,
+    read_limited, store_document_text, validate_ai_output,
+)
 from app.services.procurement import apply_po_reference
-from app.services.document_reader import (DocumentReadError, IMAGE_EXTENSIONS,
-                                          image_to_pdf, is_image, read_document)
 from agent.vision import vision_reader
 from app.routers.auth import require_role
-from app.core.config import UPLOAD_DIR,MAX_FILE_SIZE,ALLOWED_EXTENSIONS,BASE_DIR
-from app.services.pdf_storage import (compress_pdf, upload_pdf, load_pdf,
-                                      load_invoice_pdf_for_viewing, inline_pdf_response)
-from app.services.audit import audit_details
+from app.services.pdf_storage import load_pdf, load_invoice_pdf_for_viewing, inline_pdf_response
 from agent.graph import run_invoice_review
 from agent import (your_ai_agent, review_invoice_with_ai, AIAgentError,
                    AI_PROVIDER, AI_MODEL)
-
-# invoices.file_path value for PDFs stored in the invoice_files table
-DB_FILE_PREFIX = "db://invoice_files/"
-
-# backend/uploads/invoices--- For storing the original pdfs
-UPLOAD_DIR = (
-    Path(__file__).resolve().parents[2]
-    / "uploads"
-    / "invoices"
-)
-
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 router = APIRouter(
     prefix="/invoices",
@@ -198,413 +183,40 @@ def view_invoice_pdf(
         raise HTTPException(status_code=404, detail="Invoice PDF not found")
     return inline_pdf_response(*result)
 
-# Following two functions is to store the original pdf
-def save_original_pdf(raw: bytes, extension: str = ".pdf") -> tuple[str, Path]:
-    """
-    Save the original PDF using a UUID filename.
-
-    Returns:
-        Stored filename and absolute file path.
-    """
-
-    filename = f"{uuid.uuid4()}{extension}"
-    file_path = UPLOAD_DIR / filename
-
-    file_path.write_bytes(raw)
-
-    return filename, file_path
-
-def upload_original_pdf(
-    cursor,
-    invoice_id: int,
-    filename: str,
-    original_size: int,
-    sha256: str
-):
-    relative_path = f"uploads/invoices/{filename}"
-
-    cursor.execute(
-        """
-        INSERT INTO invoice_original_files (
-            invoice_id,
-            original_file_location,
-            original_size_bytes,
-            sha256
-        )
-        VALUES (%s, %s, %s, %s)
-        """,
-        (
-            invoice_id,
-            relative_path,
-            original_size,
-            sha256
-        )
-    )
-
-def find_invoice_by_pdf_hash(cursor, sha256: str) -> dict | None:
-    """Return the invoice that already holds a PDF with this SHA-256, if any.
-
-    Checks both the original uploads and the compressed copies, since both
-    record the hash of the original file.
-    """
-    cursor.execute(
-        """
-        SELECT i.invoice_id, i.invoice_number, i.status,
-               i.original_filename, i.uploaded_by_clerk_id
-        FROM invoices i
-        WHERE i.invoice_id IN (
-            SELECT invoice_id FROM invoice_original_files WHERE sha256 = %s
-            UNION
-            SELECT invoice_id FROM invoice_files WHERE sha256 = %s
-        )
-        ORDER BY i.invoice_id
-        LIMIT 1
-        """,
-        (sha256, sha256)
-    )
-    row = cursor.fetchone()
-    if row is None:
-        return None
-    columns = [d[0] for d in cursor.description]
-    return dict(zip(columns, row))
-
-
-def duplicate_pdf_error(existing: dict, clerk_id: int) -> HTTPException:
-    """409 response for a PDF that was already uploaded."""
-    return HTTPException(
-        status_code=409,
-        detail={
-            "message": (
-                f"This PDF has already been uploaded as invoice #{existing['invoice_id']}"
-                f" ({existing['original_filename']}, status: {existing['status']})."
-            ),
-            "duplicate_invoice_id": existing["invoice_id"],
-            "uploaded_by_you": existing["uploaded_by_clerk_id"] == clerk_id,
-        },
-    )
-
-
 @router.post("/", response_model=InvoiceResponse)
 def upload_invoice(
         vendor_id: int = Form(...),
         file: UploadFile = File(...),
         current_user: dict = Depends(require_role("clerk"))
 ):
+    """
+    Upload one invoice for a known vendor. Accepts PDF, images, DOCX, ODT,
+    XLSX, RTF, TXT, CSV and HTML: everything is converted to a PDF for viewing
+    and extraction, and both the original and the PDF are stored in the DB.
+    (No vendor yet? Use the bulk upload, which finds the vendor.)
+    """
     try:
-        # Validate filename
-        original_filename = Path(file.filename or "").name
+        original_filename = PurePath(file.filename or "").name
         if not original_filename:
-            raise HTTPException(
-                status_code=400,
-                detail="Filename is required"
-            )
-        # Validate file extension
-        extension = Path(original_filename).suffix.lower()
-
-        if extension not in ALLOWED_EXTENSIONS:
-            raise HTTPException(
-                status_code=400,
-                detail="Upload a PDF or an image of the invoice (JPG, PNG or TIFF)"
-            )
-
-        # Read the upload into memory, refusing anything over MAX_FILE_SIZE
-        # (the raw upload limit; the stored, compressed copy must be <= 1 MB).
-        raw = file.file.read(MAX_FILE_SIZE + 1)
-        if len(raw) > MAX_FILE_SIZE:
-            raise HTTPException(
-                status_code=413,
-                detail="File size exceeds the limit"
-            )
-        # Validate file is not empty
-        if not raw:
-            raise HTTPException(
-                status_code=400,
-                detail = "Uploaded File is empty"
-            )
-        # Photos and scans (JPG/PNG/TIFF) become a PDF so that storage,
-        # viewing and extraction work the same; the image is kept as the original.
-        source_type = "pdf"
-        source_sha256 = None
-        pdf_bytes = raw
-        if extension in IMAGE_EXTENSIONS:
-            if not is_image(raw):
-                raise HTTPException(
-                    status_code=400,
-                    detail="The file is not a valid JPG, PNG or TIFF image"
-                )
-            try:
-                pdf_bytes = image_to_pdf(raw)
-            except DocumentReadError as e:
-                raise HTTPException(status_code=400, detail=str(e))
-            source_type = "image"
-            source_sha256 = hashlib.sha256(raw).hexdigest()
-        # Verify PDF signature
-        elif not raw.startswith(b"%PDF-"):
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid PDF file"
-            )
-
-        # Compress with PyMuPDF; raises 413 if it can't get under 1 MB
-        compressed = compress_pdf(pdf_bytes, source_sha256=source_sha256)
-
-        clerk_id = current_user["id"]
-        conn = get_connection_db()
-        original_path = None
-        try:
-            with conn.cursor() as cursor:
-                # Reject a byte-for-byte identical PDF that is already stored.
-                # The advisory lock serialises concurrent uploads of the same
-                # file, so two simultaneous uploads can't both pass the check.
-                cursor.execute(
-                    "SELECT pg_advisory_xact_lock(hashtext(%s))",
-                    (compressed.sha256,)
-                )
-                duplicate = find_invoice_by_pdf_hash(cursor, compressed.sha256)
-                if duplicate is not None:
-                    raise duplicate_pdf_error(duplicate, clerk_id)
-
-                # Save the original PDF using a UUID filename
-                stored_filename, original_path = save_original_pdf(raw, extension)
-
-                cursor.execute(
-                    """
-                    INSERT INTO invoices (
-                    vendor_id,
-                    file_path,
-                    original_filename,
-                    file_size_bytes,
-                    uploaded_by_clerk_id,
-                    source_type)
-                    VALUES (%s,%s,%s,%s,%s,%s)
-                    RETURNING
-                        invoice_id,
-                        vendor_id,
-                        invoice_number,
-                        invoice_date,
-                        due_date,
-                        currency,
-                        subtotal,
-                        tax_amount,
-                        total_amount,
-                        original_filename,
-                        file_size_bytes,
-                        status,
-                        is_verified,
-                        duplicate_of_invoice_id,
-                        uploaded_by_clerk_id,
-                        created_at,
-                        updated_at""",
-                    (
-                        vendor_id,
-                        # PDF lives in invoice_files; file_path is just a reference
-                        f"{DB_FILE_PREFIX}{uuid.uuid4()}.pdf",
-                        original_filename,
-                        compressed.stored_size,
-                        clerk_id,
-                        source_type
-                    )
-                )
-                row = cursor.fetchone()
-                columns = [
-                    description[0]
-                    for description in cursor.description
-                ]
-
-                invoice = dict(zip(columns, row))
-                audit_details(entity_id=invoice["invoice_id"], vendor_id=vendor_id,
-                              filename=original_filename, source_type=source_type)
-
-                # Store the compressed PDF in the same transaction
-                upload_pdf(cursor, invoice["invoice_id"], original_filename, compressed)
-
-                # Store original PDF location in invoice_original_files
-                upload_original_pdf(
-                    cursor,
-                    invoice["invoice_id"],
-                    stored_filename,
-                    len(raw),
-                    compressed.sha256
-                )
-
-                conn.commit()
-
-                return invoice
-        except Exception:
-            conn.rollback()
-            # Remove original file if database operations fail
-            if original_path is not None:
-                original_path.unlink(missing_ok=True)
-            raise
-        finally:
-            conn.close()
+            raise HTTPException(status_code=400, detail="Filename is required")
+        raw = read_limited(file.file)
     finally:
         file.file.close()
 
-###########################################################
-# Extracting the pdf
-###########################################################
-def extract_text_from_pdf(source: Path | bytes) -> str:
+    prepared = prepare_upload(raw, original_filename)
 
+    conn = get_connection_db()
     try:
-        pdf_doc = (
-            fitz.open(stream=source, filetype="pdf")
-            if isinstance(source, (bytes, bytearray))
-            else fitz.open(source)
-        )
-        with pdf_doc as pdf:
+        with conn.cursor() as cursor:
+            invoice = create_invoice(cursor, vendor_id, current_user["id"], prepared)
+        conn.commit()
+        return invoice
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
-            extracted_text = []
-
-            for page in pdf:
-                text = page.get_text("text")
-                if text:
-                    extracted_text.append(text)
-
-            return "\n".join(extracted_text).strip()
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unable to read PDF: {str(e)}"
-        )
-
-def validate_ai_output(ai_result: dict) -> InvoiceExtractionResult:
-    try:
-        validated_result = InvoiceExtractionResult.model_validate(
-            ai_result
-        )
-        return validated_result
-    except ValidationError as e:
-        raise ValueError(
-            f"AI output validation failed: {e}"
-        )
-
-def update_invoices_table(
-    cursor,
-    invoice_id: int,
-    validated_result: InvoiceExtractionResult
-):
-
-    cursor.execute(
-        """
-        UPDATE invoices
-        SET
-            invoice_number = %s,
-            invoice_date = %s,
-            due_date = %s,
-            currency = %s,
-            subtotal = %s,
-            tax_amount = %s,
-            total_amount = %s,
-            status = 'extracted',
-            updated_at = NOW()
-        WHERE invoice_id = %s
-        """,
-        (
-            validated_result.invoice_number,
-            validated_result.invoice_date,
-            validated_result.due_date,
-            validated_result.currency,
-            validated_result.subtotal,
-            validated_result.tax_amount,
-            validated_result.total_amount,
-            invoice_id
-        )
-    )
-
-    if cursor.rowcount != 1:
-        raise ValueError(
-            "Invoice could not be updated"
-        )
-
-def insert_into_invoice_items_table(
-    cursor,
-    invoice_id: int,
-    validated_result: InvoiceExtractionResult
-):
-
-    for item in validated_result.items:
-        cursor.execute(
-            """
-            INSERT INTO invoice_items (
-                invoice_id,
-                line_no,
-                item_name,
-                quantity,
-                unit_price,
-                line_total,
-                source
-            )
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
-            """,
-            (
-                invoice_id,
-                item.line_no,
-                item.item_name,
-                item.quantity,
-                item.unit_price,
-                item.line_total,
-                "ai"
-            )
-        )
-def insert_extraction_run(
-    cursor,
-    invoice_id: int,
-    extracted_json: dict | None,
-    status: str,
-    error_message: str | None = None,
-    provider: str | None = None,
-    model_name: str | None = None,
-    duration_ms: int | None = None,
-    text_source: str | None = None,
-    text_confidence=None
-):
-
-    cursor.execute(
-        """
-        INSERT INTO extraction_runs (
-            invoice_id,
-            extracted_json,
-            provider,
-            model_name,
-            status,
-            error_message,
-            duration_ms,
-            text_source,
-            text_confidence
-        )
-        VALUES (%s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s)
-        """,
-        (
-            invoice_id,
-            json.dumps(extracted_json) if extracted_json is not None else None,
-            provider,
-            model_name,
-            status,
-            error_message,
-            duration_ms,
-            text_source,
-            text_confidence
-        )
-    )
-
-
-def store_document_text(cursor, invoice_id: int, document) -> None:
-    """Keep the text that was read (and how), for the controls and audit."""
-    cursor.execute(
-        """
-        INSERT INTO invoice_document_text
-            (invoice_id, text_source, confidence, page_count, char_count, content, details)
-        VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb)
-        ON CONFLICT (invoice_id) DO UPDATE SET
-            text_source = EXCLUDED.text_source, confidence = EXCLUDED.confidence,
-            page_count = EXCLUDED.page_count, char_count = EXCLUDED.char_count,
-            content = EXCLUDED.content, details = EXCLUDED.details, read_at = now()
-        """,
-        (invoice_id, document.source, document.confidence, len(document.pages),
-         len(document.text), document.text, json.dumps(document.details()))
-    )
 
 @router.post("/{invoice_id}/extract")
 def extract_invoice(
@@ -638,7 +250,6 @@ def extract_invoice(
                     status_code=404,
                     detail="Invoice not found"
                 )
-            stored_file_path = invoice[1]
             invoice_status = invoice[2]
             vendor_id = invoice[3]
             uploaded_by_clerk_id = invoice[4]
@@ -669,31 +280,12 @@ def extract_invoice(
             # ----------------------------------
 
             pdf_source = load_pdf(cursor, invoice_id)
-
             if pdf_source is None:
-                file_path = (BASE_DIR / stored_file_path).resolve()
+                raise HTTPException(
+                    status_code=404,
+                    detail="Invoice PDF file not found"
+                )
 
-                # Prevent paths outside the upload directory
-                if not file_path.is_relative_to(UPLOAD_DIR.resolve()):
-                    raise HTTPException(
-                        status_code=400,
-                        detail="Invalid invoice file path"
-                    )
-
-                if not file_path.is_file():
-                    raise HTTPException(
-                        status_code=404,
-                        detail="Invoice PDF file not found"
-                    )
-                pdf_source = file_path
-
-            # ----------------------------------
-            # STEP 4: Read the document text: PDF text layer,
-            # then Tesseract OCR, then (optional) a vision model
-            # ----------------------------------
-
-            if isinstance(pdf_source, Path):
-                pdf_source = pdf_source.read_bytes()
             try:
                 document = read_document(pdf_source, vision=vision_reader())
             except DocumentReadError as e:
@@ -819,68 +411,11 @@ def extract_invoice(
             # STEP 6.1: CHECK FOR DUPLICATE INVOICE
             # ----------------------------------
 
-            original_invoice_id = None
-
-            if validated_result.invoice_number:
-
-                cursor.execute(
-                    """
-                    SELECT invoice_id
-                    FROM invoices
-                    WHERE vendor_id = %s
-                      AND invoice_number = %s
-                      AND duplicate_of_invoice_id IS NULL
-                      AND invoice_id != %s
-                    LIMIT 1
-                    """,
-                    (
-                        vendor_id,
-                        validated_result.invoice_number,
-                        invoice_id
-                    )
-                )
-
-                existing_invoice = cursor.fetchone()
-
-                if existing_invoice:
-                    original_invoice_id = existing_invoice[0]
-
-                # Link to original invoice if duplicate.
-                # Otherwise, keep this invoice as an original.
-                cursor.execute(
-                    """
-                    UPDATE invoices
-                    SET duplicate_of_invoice_id = %s
-                    WHERE invoice_id = %s
-                    """,
-                    (original_invoice_id, invoice_id)
-                )
-
-            # ----------------------------------
-            # STEP 7: UPDATE INVOICES TABLE
-            # ----------------------------------
-
-            update_invoices_table(
+            # Duplicate link, header fields, PO reference and line items
+            original_invoice_id = apply_extracted_fields(
                 cursor,
                 invoice_id,
-                validated_result
-            )
-
-            # Record the PO number printed on the invoice and link the
-            # matching purchase order of the same vendor (if any).
-            apply_po_reference(
-                cursor,
-                invoice_id,
-                validated_result.po_number
-            )
-
-            # ----------------------------------
-            # STEP 8: INSERT INVOICE ITEMS
-            # ----------------------------------
-
-            insert_into_invoice_items_table(
-                cursor,
-                invoice_id,
+                vendor_id,
                 validated_result
             )
 

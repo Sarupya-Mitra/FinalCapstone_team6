@@ -5,8 +5,8 @@ import pymupdf
 import pytest
 from fastapi import HTTPException
 
-from app.services import pdf_storage
 from app.services.pdf_storage import (CompressedPdf, compress_pdf, inline_pdf_response, load_invoice_pdf_for_viewing,
+                                      load_original, store_original,
                                       load_pdf, upload_pdf)
 from tests.conftest import FakeConnection, make_pdf
 
@@ -89,38 +89,36 @@ def test_load_pdf_returns_none_when_missing():
         assert load_pdf(cursor, 5) is None
 
 
-def _point_uploads_at(monkeypatch, tmp_path):
-    upload_dir = tmp_path / "uploads" / "invoices"
-    upload_dir.mkdir(parents=True)
-    monkeypatch.setattr(pdf_storage, "BASE_DIR", tmp_path)
-    monkeypatch.setattr(pdf_storage, "UPLOAD_DIR", upload_dir)
-    return upload_dir
-
-
-def test_view_pdf_prefers_original_upload_on_disk(monkeypatch, tmp_path):
-    upload_dir = _point_uploads_at(monkeypatch, tmp_path)
-    (upload_dir / "abc.pdf").write_bytes(b"%PDF-original")
-    conn = FakeConnection(results=[("inv.pdf", "db://invoice_files/5"), ("uploads/invoices/abc.pdf",)])
+def test_view_pdf_prefers_original_pdf_in_db():
+    conn = FakeConnection(results=[("inv.pdf",), (memoryview(b"%PDF-original"), "application/pdf")])
 
     with conn.cursor() as cursor:
         assert load_invoice_pdf_for_viewing(cursor, 5) == (b"%PDF-original", "inv.pdf")
 
 
-def test_view_pdf_falls_back_to_compressed_copy(monkeypatch, tmp_path):
-    _point_uploads_at(monkeypatch, tmp_path)
-    conn = FakeConnection(results=[("inv.pdf", "db://invoice_files/5"), None, (memoryview(b"%PDF-small"),)])
+def test_view_pdf_falls_back_to_compressed_copy():
+    conn = FakeConnection(results=[("inv.pdf",), None, (memoryview(b"%PDF-small"),)])
 
     with conn.cursor() as cursor:
         assert load_invoice_pdf_for_viewing(cursor, 5) == (b"%PDF-small", "inv.pdf")
 
 
-def test_view_pdf_ignores_paths_outside_upload_dir(monkeypatch, tmp_path):
-    _point_uploads_at(monkeypatch, tmp_path)
-    (tmp_path / "secret.pdf").write_bytes(b"secret")
-    conn = FakeConnection(results=[("inv.pdf", "secret.pdf"), ("uploads/invoices/../../secret.pdf",), None])
+def test_view_pdf_shows_pdf_copy_of_non_pdf_original():
+    # A DOCX/photo original is not a PDF: the converted copy is shown, named .pdf
+    conn = FakeConnection(results=[("scan.docx",), (memoryview(b"PK"), "application/x"),
+                                   (memoryview(b"%PDF-copy"),)])
 
     with conn.cursor() as cursor:
-        assert load_invoice_pdf_for_viewing(cursor, 5) is None
+        assert load_invoice_pdf_for_viewing(cursor, 5) == (b"%PDF-copy", "scan.pdf")
+
+
+def test_store_and_load_original_round_trip():
+    conn = FakeConnection(results=[(memoryview(b"photo"), "image/jpeg")])
+    with conn.cursor() as cursor:
+        store_original(cursor, 5, b"photo", "image/jpeg", "a" * 64)
+        assert load_original(cursor, 5) == (b"photo", "image/jpeg")
+    insert_sql, params = conn.executed[0]
+    assert "invoice_original_files" in insert_sql and params == (5, b"photo", "image/jpeg", 5, "a" * 64)
 
 
 def test_view_pdf_returns_none_for_unknown_invoice():

@@ -1,12 +1,16 @@
 """Compress uploaded invoice PDFs with PyMuPDF and store them in invoice_files.
 
-Flow (called from POST /invoices):
+Flow (called from POST /invoices and the bulk-upload worker):
     compressed = compress_pdf(raw_bytes)     # lossless first, lossy image passes only if needed
     upload_pdf(cursor, invoice_id, ...)      # INSERT into invoice_files (same transaction as the invoice)
+    store_original(cursor, invoice_id, ...)  # the untouched upload into invoice_original_files
+
+Nothing is written to disk: both copies live in the database.
 
 Stored PDFs must be <= MAX_STORED_PDF_BYTES (1 MB) after compression.
 """
 import hashlib
+from pathlib import PurePath
 from urllib.parse import quote
 from dataclasses import dataclass
 
@@ -14,7 +18,6 @@ import pymupdf as fitz  # PyMuPDF
 from fastapi import HTTPException
 from fastapi.responses import Response
 
-from app.core.config import BASE_DIR, UPLOAD_DIR
 
 MAX_STORED_PDF_BYTES = 1024 * 1024  # 1 MB, mirrors models.MAX_STORED_PDF_BYTES / ck_invoice_files_size
 
@@ -146,50 +149,54 @@ def load_pdf(cursor, invoice_id: int) -> bytes | None:
     return bytes(row[0]) if row else None
 
 
+def store_original(cursor, invoice_id: int, raw: bytes, mime_type: str, sha256: str) -> None:
+    """Insert the untouched upload (any supported format) into invoice_original_files."""
+    cursor.execute(
+        """
+        INSERT INTO invoice_original_files (
+            invoice_id, file_data, mime_type, original_size_bytes, sha256
+        )
+        VALUES (%s, %s, %s, %s, %s)
+        """,
+        (invoice_id, raw, mime_type, len(raw), sha256),
+    )
+
+
+def load_original(cursor, invoice_id: int) -> tuple[bytes, str] | None:
+    """(bytes, mime_type) of the original upload, or None if it was never stored."""
+    cursor.execute(
+        "SELECT file_data, mime_type FROM invoice_original_files WHERE invoice_id = %s",
+        (invoice_id,),
+    )
+    row = cursor.fetchone()
+    if not row or row[0] is None:
+        return None
+    return bytes(row[0]), row[1] or "application/octet-stream"
+
+
 def load_invoice_pdf_for_viewing(cursor, invoice_id: int) -> tuple[bytes, str] | None:
     """Return (pdf_bytes, filename) to show an invoice's PDF, or None if no file exists.
 
-    Tries, in order: the untouched original upload on disk (invoice_original_files),
-    the compressed copy in invoice_files, then a legacy on-disk invoices.file_path.
+    Prefers the untouched original when it is itself a PDF; otherwise (images,
+    DOCX, TXT ...) the PDF copy made on upload, stored in invoice_files.
     """
-    upload_root = UPLOAD_DIR.resolve()
-
-    def _read_upload(relative_path: str) -> bytes | None:
-        path = (BASE_DIR / relative_path).resolve()
-        if not path.is_relative_to(upload_root) or not path.is_file():
-            return None
-        return path.read_bytes()
-
     cursor.execute(
-        "SELECT original_filename, file_path FROM invoices WHERE invoice_id = %s",
+        "SELECT original_filename FROM invoices WHERE invoice_id = %s",
         (invoice_id,),
     )
     row = cursor.fetchone()
     if row is None:
         return None
-    filename, legacy_path = row
-    filename = filename or f"invoice-{invoice_id}.pdf"
+    filename = row[0] or f"invoice-{invoice_id}.pdf"
 
-    cursor.execute(
-        "SELECT original_file_location FROM invoice_original_files WHERE invoice_id = %s",
-        (invoice_id,),
-    )
-    original = cursor.fetchone()
-    if original:
-        data = _read_upload(original[0])
-        # Image uploads keep the photo as the original; view the PDF copy
-        if data is not None and data.startswith(b"%PDF-"):
-            return data, filename
+    original = load_original(cursor, invoice_id)
+    if original is not None and original[0].startswith(b"%PDF-"):
+        return original[0], filename
 
     data = load_pdf(cursor, invoice_id)
     if data is not None:
-        return data, filename
-
-    if legacy_path and not legacy_path.startswith("db://"):
-        data = _read_upload(legacy_path)
-        if data is not None:
-            return data, filename
-
+        # A photo or DOCX is shown as its PDF copy: name the file accordingly
+        return data, filename if filename.lower().endswith(".pdf") else f"{PurePath(filename).stem}.pdf"
     return None
 
 

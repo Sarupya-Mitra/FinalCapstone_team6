@@ -5,7 +5,7 @@ Tables (per the project spec, section 03):
   auditors (read-only role, no APIs yet),
   vendors, invoices, invoice_items, invoice_checks, extraction_runs,
   invoice_approvals, invoice_files (compressed PDF bytes, <= 1 MB),
-  invoice_original_files (location of the untouched uploaded PDF on disk),
+  invoice_original_files (the untouched uploaded file itself, BYTEA),
   plus invoice_corrections for the audit trail of
   clerk edits (original AI extraction is kept in extraction_runs).
 """
@@ -230,15 +230,18 @@ class InvoiceFile(Base):
 
 
 class InvoiceOriginalFile(Base):
-    """Where the original (uncompressed) uploaded PDF is saved on disk.
+    """The original (uncompressed) uploaded file, stored in the database.
 
-    One row per invoice. original_file_location is relative to backend/,
-    e.g. "uploads/invoices/<uuid>.pdf".
+    One row per invoice. file_data holds the upload as received (PDF, image,
+    DOCX, TXT ...); mime_type says how to serve it back. original_file_location
+    is a legacy disk path (NULL for new uploads; see migrate_uploads_to_db.py).
     """
 
     __tablename__ = "invoice_original_files"
     __table_args__ = (
         CheckConstraint("original_size_bytes > 0", name="ck_original_file_size"),
+        CheckConstraint("file_data IS NOT NULL OR original_file_location IS NOT NULL",
+                        name="ck_original_file_has_data"),
     )
 
     original_file_id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -247,7 +250,9 @@ class InvoiceOriginalFile(Base):
         nullable=False,
         unique=True,
     )
-    original_file_location: Mapped[str] = mapped_column(String(500), nullable=False)
+    original_file_location: Mapped[Optional[str]] = mapped_column(String(500))
+    file_data: Mapped[Optional[bytes]] = mapped_column(LargeBinary)  # BYTEA
+    mime_type: Mapped[Optional[str]] = mapped_column(String(100))
     original_size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     uploaded_at: Mapped[datetime] = mapped_column(

@@ -4,9 +4,8 @@ queries, so every tool works from the same snapshot inside the caller's
 transaction.
 """
 from app.db.database import fetch_all_dicts, fetch_one_dict
-from app.core.config import BASE_DIR, UPLOAD_DIR
 from app.services.document_reader import MIN_PAGE_CHARS, useful_chars
-from app.services.pdf_storage import load_invoice_pdf_for_viewing
+from app.services.pdf_storage import load_invoice_pdf_for_viewing, load_original
 from agent.tools.documents import extract_text, parse_document_facts
 
 
@@ -158,14 +157,5 @@ def load_invoice_context(cursor, invoice_id: int, with_document: bool = True) ->
 
 def load_original_upload(cursor, invoice_id: int) -> bytes | None:
     """The uploaded file as received (for images: the photo itself)."""
-    cursor.execute(
-        "SELECT original_file_location FROM invoice_original_files WHERE invoice_id = %s",
-        (invoice_id,),
-    )
-    row = cursor.fetchone()
-    if not row:
-        return None
-    path = (BASE_DIR / row[0]).resolve()
-    if not path.is_relative_to(UPLOAD_DIR.resolve()) or not path.is_file():
-        return None
-    return path.read_bytes()
+    original = load_original(cursor, invoice_id)
+    return original[0] if original else None

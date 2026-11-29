@@ -1,13 +1,9 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
-from pathlib import Path
+from urllib.parse import quote
 
-UPLOAD_DIR = (
-    Path(__file__).resolve().parents[2]
-    / "uploads"
-    / "invoices"
-)
+from app.services.pdf_storage import load_original
 
 from app.db.database import fetch_one_dict, get_connection_db
 from app.services.audit import audit_details
@@ -710,37 +706,15 @@ def decide_invoice(
     finally:
         conn.close()
 
-def load_original_pdf(cursor, invoice_id: int) -> tuple[bytes, str] | None:
-
-    cursor.execute(
-        """
-        SELECT original_file_location
-        FROM invoice_original_files
-        WHERE invoice_id = %s
-        """,
-        (invoice_id,)
-    )
-
+def load_original_pdf(cursor, invoice_id: int) -> tuple[bytes, str, str] | None:
+    """(bytes, filename, mime_type) of the file exactly as the clerk uploaded it."""
+    original = load_original(cursor, invoice_id)
+    if original is None:
+        return None
+    cursor.execute("SELECT original_filename FROM invoices WHERE invoice_id = %s", (invoice_id,))
     row = cursor.fetchone()
-
-    if not row:
-        return None
-
-    relative_path = row[0]
-
-    # Resolve relative to backend directory
-    backend_dir = Path(__file__).resolve().parents[2]
-
-    file_path = (backend_dir / relative_path).resolve()
-
-    # Ensure the resolved path stays inside the uploads directory
-    if not file_path.is_relative_to(UPLOAD_DIR.resolve()):
-        raise ValueError("Invalid original file location")
-
-    if not file_path.is_file():
-        return None
-
-    return file_path.read_bytes(), file_path.name
+    filename = (row[0] if row else None) or f"invoice-{invoice_id}"
+    return original[0], filename, original[1]
 
 from fastapi.responses import Response
 
@@ -761,15 +735,16 @@ def download_original_invoice(
                 detail="Original invoice PDF not found"
             )
 
-        pdf_bytes, filename = result
+        data, filename, mime_type = result
+        safe_ascii = "".join(c for c in filename if c.isascii() and c.isprintable() and c not in '"\\') or "invoice"
 
         return Response(
-            content=pdf_bytes,
-            media_type="application/pdf",
+            content=data,
+            media_type=mime_type,
             headers={
                 "Content-Disposition":
-                    f'attachment; filename="{filename}"' # For directly downloading the pdf
-                    # f'inline; filename="{filename}"'   # For opening the pdf in new tab
+                    f"attachment; filename=\"{safe_ascii}\"; filename*=UTF-8''{quote(filename)}",
+                "Cache-Control": "private, no-store",
             }
         )
 

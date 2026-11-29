@@ -1,21 +1,17 @@
 """Tests for the invoice helper functions in app/routers/invoices.py:
-deterministic validation checks, AI check fallback, PDF text extraction
-and AI output validation.
+deterministic validation checks, AI check fallback and AI output validation.
 """
 from decimal import Decimal as D
 
 import pytest
-from fastapi import HTTPException
 
 from agent.client import AIAgentError
 from app.routers import invoices as invoices_module
 from app.routers.invoices import (
-    extract_text_from_pdf,
     run_ai_invoice_checks,
     run_deterministic_checks,
     validate_ai_output,
 )
-from tests.conftest import make_pdf
 
 
 def _invoice(**overrides):
@@ -121,30 +117,6 @@ def test_ai_checks_are_skipped_when_model_fails(monkeypatch):
     monkeypatch.setattr(invoices_module, "review_invoice_with_ai", boom)
     # Submission must still work on deterministic checks alone.
     assert run_ai_invoice_checks(_invoice(), []) == []
-
-
-# ---------------------------------------------------------------- extract_text_from_pdf
-
-def test_extract_text_from_pdf_bytes():
-    text = extract_text_from_pdf(make_pdf(text="Invoice INV-777"))
-    assert "Invoice INV-777" in text
-
-
-def test_extract_text_from_pdf_path(tmp_path):
-    path = tmp_path / "invoice.pdf"
-    path.write_bytes(make_pdf(pages=2, text="Page text"))
-    assert extract_text_from_pdf(path).count("Page text") == 2
-
-
-def test_extract_text_from_blank_pdf_is_empty():
-    # Scanned PDFs have no text layer; the extract endpoint relies on this being "".
-    assert extract_text_from_pdf(make_pdf(text="")) == ""
-
-
-def test_extract_text_from_corrupt_pdf_returns_400():
-    with pytest.raises(HTTPException) as exc:
-        extract_text_from_pdf(b"not a pdf")
-    assert exc.value.status_code == 400
 
 
 # ---------------------------------------------------------------- validate_ai_output

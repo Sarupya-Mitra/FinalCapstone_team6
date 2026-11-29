@@ -17,8 +17,7 @@ def _upload(pdf_bytes):
 
 
 @pytest.mark.parametrize("owner, yours", [(7, True), (99, False)])
-def test_upload_rejects_pdf_that_was_already_uploaded(fake_db, monkeypatch, tmp_path, pdf_bytes, owner, yours):
-    monkeypatch.setattr(invoices, "UPLOAD_DIR", tmp_path)
+def test_upload_rejects_pdf_that_was_already_uploaded(fake_db, pdf_bytes, owner, yours):
     conn = fake_db(
         "app.routers.invoices",
         results=[(12, "INV-1", "approved", "first.pdf", owner)],
@@ -32,14 +31,12 @@ def test_upload_rejects_pdf_that_was_already_uploaded(fake_db, monkeypatch, tmp_
     assert exc.value.detail["duplicate_invoice_id"] == 12
     assert exc.value.detail["uploaded_by_you"] is yours
     assert "invoice #12" in exc.value.detail["message"]
-    # Nothing was written: no INSERT ran and no file was saved to disk.
-    assert not any(sql.startswith("INSERT") for sql, _ in conn.executed)
-    assert list(tmp_path.iterdir()) == []
+    # Nothing was written: no INSERT ran (files live in the DB, never on disk).
+    assert not any(sql.strip().startswith("INSERT") for sql, _ in conn.executed)
     assert conn.rolled_back and conn.closed
 
 
-def test_upload_checks_hash_under_a_lock(fake_db, monkeypatch, tmp_path, pdf_bytes):
-    monkeypatch.setattr(invoices, "UPLOAD_DIR", tmp_path)
+def test_upload_checks_hash_under_a_lock(fake_db, pdf_bytes):
     conn = fake_db("app.routers.invoices", results=[(12, "INV-1", "uploaded", "a.pdf", 7)],
                    descriptions=[[], DUPLICATE_COLUMNS])
 

@@ -115,11 +115,8 @@ def app_client():
     from fastapi.testclient import TestClient
 
     from agent import agent as agent_module
-    from app.core.config import UPLOAD_DIR
     from app.main import app
 
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    before = set(UPLOAD_DIR.iterdir())
     original = agent_module.chat_completion
     agent_module.chat_completion = fake_chat_completion(_known_invoices())
     try:
@@ -127,8 +124,6 @@ def app_client():
             yield client
     finally:
         agent_module.chat_completion = original
-        for path in set(UPLOAD_DIR.iterdir()) - before:  # only files this run created
-            path.unlink(missing_ok=True)
 
 
 @pytest.fixture(scope="session")

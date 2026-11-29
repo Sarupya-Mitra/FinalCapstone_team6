@@ -12,13 +12,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # The one and only env file for the backend
 ENV_FILE = BASE_DIR / ".env"
-# Invoice storage directory
-UPLOAD_DIR = BASE_DIR / "uploads" / "invoices"
-# Max upload size = 10MB
+# Max upload size per file = 10MB. Every file (original + compressed PDF copy)
+# is stored in the database; nothing is written to disk.
+# Supported formats: app/services/document_converter.py
 MAX_FILE_SIZE = 10 * 1024 * 1024
-# Only .pdf allowed
-# PDFs, plus photos/scans that are converted to PDF on upload (Phase 5)
-ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff"}
 
 
 class Settings(BaseSettings):
@@ -79,6 +76,21 @@ class Settings(BaseSettings):
     # either way; with it off the briefing is rule-based.
     AGENT_ORCHESTRATOR_ENABLED: bool = True
     AGENT_MAX_TOOL_CALLS: int = 3
+
+    # Bulk upload (app/services/bulk_upload.py). Two separate limits:
+    #   BULK_WORKERS          documents read at the same time (PDF render +
+    #                         Tesseract OCR are CPU-bound: ~half the CPU cores)
+    #   BULK_LLM_CONCURRENCY  calls to the AI model at the same time. A local
+    #                         Ollama model on CPU answers one at a time: keep 1.
+    #                         Foundry / OpenRouter: 4-8.
+    BULK_WORKERS: int = 3
+    BULK_LLM_CONCURRENCY: int = 1
+    BULK_MAX_FILES_PER_BATCH: int = 200
+    BULK_MAX_FILES_PER_REQUEST: int = 10
+    # Let the LLM agent pick vendor-lookup tools when the deterministic
+    # lookups do not find exactly one vendor. Off = deterministic ranking only.
+    VENDOR_AGENT_ENABLED: bool = True
+    VENDOR_AGENT_MAX_TOOL_CALLS: int = 4
 
     # Record every LLM/tool call in agent_runs / agent_steps
     AI_TELEMETRY_ENABLED: bool = True
