@@ -132,6 +132,12 @@ The sample data is fictional and covers the test scenarios from the spec:
 
 > The `file_path` values (`uploads/invoice_000N.pdf`) are placeholder references. The sample PDFs are not included yet.
 
+### Procurement data (purchase orders, GRNs, vendor master data)
+
+`init_db.py` also seeds vendor master data for 7 vendors, 9 purchase orders and their goods received notes (GRNs). It does this with raw SQL from `sample_data/seed_procurement.py`. Running it again is safe: it never overwrites vendor details edited in the app. `INV-1001` is linked to `PO-7781`.
+
+`sample_data/pdfs/procurement/` holds invoices to upload that each trigger one PO, GRN or vendor check. `manifest.json` says what each one should trigger, e.g. a price above the PO price, a short delivery, rejected goods, a bank account that differs from the vendor record, or an unverified vendor. Regenerate them with `python sample_data/create_procurement_samples.py`. The PO and vendor data both come from `sample_data/procurement_data.py`.
+
 ## Required SQL demonstrations
 
 ```bash

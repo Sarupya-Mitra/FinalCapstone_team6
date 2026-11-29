@@ -41,6 +41,11 @@ class InvoiceResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+    # Purchase order link (Phase 1)
+    po_id: int | None = None
+    po_reference: str | None = None
+    po_number: str | None = None
+
     model_config = ConfigDict(from_attributes=True)
 
 class InvoiceItemSubmit(BaseModel):
@@ -97,6 +102,9 @@ class InvoiceExtractionResult(BaseModel):
     subtotal: Decimal | None = Field(default=None, ge=0)
     tax_amount: Decimal | None = Field(default=None, ge=0)
     total_amount: Decimal | None = Field(default=None, ge=0)
+
+    # PO number printed on the invoice, if any
+    po_number: str | None = Field(default=None, max_length=50)
 
     items: list[InvoiceItemSubmit] = Field(default_factory=list)
 

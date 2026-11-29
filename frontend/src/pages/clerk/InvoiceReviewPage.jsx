@@ -19,6 +19,7 @@ import {
 import { humanize } from '../../lib/format'
 import { useAsync } from '../../lib/useAsync'
 import InvoiceEditor, { toForm, toPayload, validateForm } from './InvoiceEditor'
+import PurchaseOrderPanel from './PurchaseOrderPanel'
 
 const EXTRACT_TONE = { success: 'success', no_text: 'error', failed: 'error', timeout: 'warning', rate_limited: 'warning', partial: 'warning' }
 
@@ -256,6 +257,10 @@ export default function InvoiceReviewPage() {
               </div>
             )}
 
+            <div className="mb-10">
+              <PurchaseOrderPanel invoice={invoice} editable={busy === null} onChanged={review.reload} />
+            </div>
+
             <InvoiceEditor form={form} setForm={setForm} errors={errors} showErrors={showErrors} disabled={busy !== null} />
 
             <div className="sticky bottom-0 z-10 mt-10 -mx-4 sm:mx-0 bg-canvas border-t border-hairline px-4 sm:px-0 py-3 sm:py-4 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 [&>button]:!px-2 sm:[&>button]:!px-8 [&>button]:!h-11 sm:[&>button]:!h-12">
@@ -291,6 +296,9 @@ export default function InvoiceReviewPage() {
             <Section title="Invoice details">
               <div className="bg-surface-soft p-6">
                 <InvoiceSummary invoice={invoice} vendorName={vendorName} />
+              </div>
+              <div className="mt-6">
+                <PurchaseOrderPanel invoice={invoice} editable={false} />
               </div>
             </Section>
             <Section title="Line items">

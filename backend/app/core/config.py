@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
+    # Key for hashing vendor bank account numbers (falls back to
+    # JWT_SECRET_KEY). Changing it invalidates stored bank hashes.
+    BANK_HASH_SECRET: str = ""
+
     # ---------------------------------------------------------------
     # AI agent: which LLM provider to use.
     #   local      -> any OpenAI-compatible local server (Ollama, LM Studio)

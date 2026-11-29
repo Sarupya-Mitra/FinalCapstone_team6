@@ -8,9 +8,17 @@ const NAV = {
     { to: '/clerk', label: 'Invoices', end: true },
     { to: '/clerk/upload', label: 'Upload' },
     { to: '/clerk/vendors', label: 'Vendors' },
+    { to: '/purchase-orders', label: 'Purchase orders' },
   ],
-  approver: [{ to: '/approver', label: 'Approval queue', end: true }],
-  auditor: [{ to: '/auditor', label: 'Audit trail', end: true }],
+  approver: [
+    { to: '/approver', label: 'Approval queue', end: true },
+    { to: '/approver/vendors', label: 'Vendors' },
+    { to: '/purchase-orders', label: 'Purchase orders' },
+  ],
+  auditor: [
+    { to: '/auditor', label: 'Audit trail', end: true },
+    { to: '/purchase-orders', label: 'Purchase orders' },
+  ],
 }
 
 export function Logo({ to = '/' }) {

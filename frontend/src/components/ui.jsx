@@ -40,7 +40,7 @@ export function ButtonLink({ variant = 'primary', size = 'md', className, ...pro
 // Uppercase letter-spaced inline link, "VIEW ›"
 export function TextLink({ to, children, className, onDark, ...props }) {
   const cls = cx(
-    'label-upper inline-flex items-center gap-1 hover:text-primary',
+    'label-upper inline-flex items-center gap-1 hover:text-primary disabled:opacity-40 disabled:pointer-events-none',
     onDark ? 'text-white' : 'text-ink',
     className
   )
@@ -147,6 +147,16 @@ const STATUS_TONES = {
   inactive: 'bg-surface-strong text-muted',
   ai: 'bg-[#eff5fd] text-primary-active',
   manual: 'bg-surface-strong text-ink',
+  // purchase orders
+  open: 'bg-[#eff5fd] text-primary-active',
+  partially_received: 'bg-[#fffbeb] text-[#92400e]',
+  received: 'bg-[#f0fdf4] text-[#166534]',
+  closed: 'bg-surface-strong text-muted',
+  cancelled: 'bg-surface-strong text-muted line-through',
+  // vendor verification
+  verified: 'bg-[#f0fdf4] text-[#166534]',
+  unverified: 'bg-[#fffbeb] text-[#92400e]',
+  suspended: 'bg-[#fdf2f2] text-error',
 }
 
 export function StatusBadge({ status, label, className }) {

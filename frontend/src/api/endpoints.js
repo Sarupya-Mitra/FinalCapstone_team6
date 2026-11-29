@@ -14,6 +14,26 @@ export const vendorsApi = {
   get: (id) => request(`/vendors/${id}`),
   create: (data) => request('/vendors/', { method: 'POST', body: data }),
   update: (id, data) => request(`/vendors/${id}`, { method: 'PUT', body: data }),
+  // approver only: 'verified' | 'unverified' | 'suspended'
+  setVerification: (id, status) =>
+    request(`/vendors/${id}/verification`, { method: 'PUT', body: { verification_status: status } }),
+}
+
+export const purchaseOrdersApi = {
+  // query: { vendor_id, status, q }
+  list: (query) => request('/purchase-orders/', { query }),
+  get: (id) => request(`/purchase-orders/${id}`),
+  create: (data) => request('/purchase-orders/', { method: 'POST', body: data }),
+  update: (id, data) => request(`/purchase-orders/${id}`, { method: 'PUT', body: data }),
+  cancel: (id) => request(`/purchase-orders/${id}/cancel`, { method: 'POST' }),
+  close: (id) => request(`/purchase-orders/${id}/close`, { method: 'POST' }),
+}
+
+export const grnsApi = {
+  // query: { po_id }
+  list: (query) => request('/grns/', { query }),
+  get: (id) => request(`/grns/${id}`),
+  create: (data) => request('/grns/', { method: 'POST', body: data }),
 }
 
 export const invoicesApi = {
@@ -31,6 +51,9 @@ export const invoicesApi = {
   saveCorrections: (id, data) => request(`/invoices/${id}/review`, { method: 'PUT', body: data }),
   submit: (id) => request(`/invoices/${id}/submit`, { method: 'POST' }),
   pdf: (id) => requestBlob(`/invoices/${id}/pdf`),
+  // po_id = null unlinks
+  linkPurchaseOrder: (id, poId) =>
+    request(`/invoices/${id}/purchase-order`, { method: 'PUT', body: { po_id: poId } }),
 }
 
 export const approvalsApi = {

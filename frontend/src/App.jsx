@@ -11,6 +11,8 @@ import ApprovalQueuePage from './pages/approver/ApprovalQueuePage'
 import ApprovalDetailPage from './pages/approver/ApprovalDetailPage'
 import AuditListPage from './pages/auditor/AuditListPage'
 import AuditDetailPage from './pages/auditor/AuditDetailPage'
+import PurchaseOrdersPage from './pages/procurement/PurchaseOrdersPage'
+import PurchaseOrderDetailPage from './pages/procurement/PurchaseOrderDetailPage'
 
 export default function App() {
   return (
@@ -31,6 +33,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/approver" element={<ApprovalQueuePage />} />
           <Route path="/approver/invoices/:id" element={<ApprovalDetailPage />} />
+          <Route path="/approver/vendors" element={<VendorsPage />} />
         </Route>
       </Route>
 
@@ -38,6 +41,14 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/auditor" element={<AuditListPage />} />
           <Route path="/auditor/invoices/:id" element={<AuditDetailPage />} />
+        </Route>
+      </Route>
+
+      {/* Shared by every role: read for all, write actions for clerks only */}
+      <Route element={<RequireAuth />}>
+        <Route element={<Layout />}>
+          <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
+          <Route path="/purchase-orders/:id" element={<PurchaseOrderDetailPage />} />
         </Route>
       </Route>
 

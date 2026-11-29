@@ -13,6 +13,8 @@ from datetime import date
 from app.schemas.invoice import (InvoiceResponse,InvoiceSubmit,InvoiceExtractionResult,InvoiceReviewResponse,
                                  InvoiceCorrectionSubmit)
 from app.db.database import get_connection_db
+from app.schemas.purchase_order import InvoicePOLink
+from app.services.procurement import apply_po_reference
 from app.routers.auth import require_role
 from app.core.config import UPLOAD_DIR,MAX_FILE_SIZE,ALLOWED_EXTENSIONS,BASE_DIR
 from app.services.pdf_storage import (compress_pdf, upload_pdf, load_pdf,
@@ -71,7 +73,11 @@ def get_invoices(
                     duplicate_of_invoice_id,
                     uploaded_by_clerk_id,
                     created_at,
-                    updated_at
+                    updated_at,
+                    po_id,
+                    po_reference,
+                    (SELECT p.po_number FROM purchase_orders p
+                      WHERE p.po_id = invoices.po_id) AS po_number
                 FROM invoices
                 WHERE 1=1"""
             params = []
@@ -132,7 +138,11 @@ def get_invoice(
                     duplicate_of_invoice_id,
                     uploaded_by_clerk_id,
                     created_at,
-                    updated_at
+                    updated_at,
+                    po_id,
+                    po_reference,
+                    (SELECT p.po_number FROM purchase_orders p
+                      WHERE p.po_id = invoices.po_id) AS po_number
                 FROM invoices
                 WHERE invoice_id = %s
                 AND uploaded_by_clerk_id = %s
@@ -782,6 +792,14 @@ def extract_invoice(
                 validated_result
             )
 
+            # Record the PO number printed on the invoice and link the
+            # matching purchase order of the same vendor (if any).
+            apply_po_reference(
+                cursor,
+                invoice_id,
+                validated_result.po_number
+            )
+
             # ----------------------------------
             # STEP 8: INSERT INVOICE ITEMS
             # ----------------------------------
@@ -876,7 +894,11 @@ def get_invoice_for_review(
                     duplicate_of_invoice_id,
                     uploaded_by_clerk_id,
                     created_at,
-                    updated_at
+                    updated_at,
+                    po_id,
+                    po_reference,
+                    (SELECT p.po_number FROM purchase_orders p
+                      WHERE p.po_id = invoices.po_id) AS po_number
                 FROM invoices
                 WHERE invoice_id = %s
                   AND uploaded_by_clerk_id = %s
@@ -1927,3 +1949,104 @@ def submit_invoice(
         conn.close()
 
 
+
+
+# ------------------------------------------------------------------
+# LINK AN INVOICE TO A PURCHASE ORDER
+# ------------------------------------------------------------------
+# Statuses in which the clerk may still change the PO link
+PO_LINK_EDITABLE_STATUSES = ("uploaded", "extracted")
+
+
+@router.put("/{invoice_id}/purchase-order")
+def link_purchase_order(
+    invoice_id: int,
+    body: InvoicePOLink,
+    current_user: dict = Depends(require_role("clerk"))
+):
+    """
+    Link (or unlink with po_id = null) the purchase order this invoice is
+    billed against. The PO must belong to the invoice's vendor and must not
+    be cancelled. Only possible before the invoice is submitted.
+    """
+    conn = get_connection_db()
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT vendor_id, status
+                FROM invoices
+                WHERE invoice_id = %s
+                  AND uploaded_by_clerk_id = %s
+                FOR UPDATE
+                """,
+                (invoice_id, current_user["id"])
+            )
+            row = cursor.fetchone()
+
+            if row is None:
+                raise HTTPException(status_code=404, detail="Invoice not found")
+
+            vendor_id, status = row
+
+            if status not in PO_LINK_EDITABLE_STATUSES:
+                raise HTTPException(
+                    status_code=400,
+                    detail="The purchase order can only be changed before the invoice is submitted"
+                )
+
+            po_number = None
+
+            if body.po_id is not None:
+                cursor.execute(
+                    """
+                    SELECT po_number, vendor_id, status
+                    FROM purchase_orders
+                    WHERE po_id = %s
+                    """,
+                    (body.po_id,)
+                )
+                po = cursor.fetchone()
+
+                if po is None:
+                    raise HTTPException(status_code=404, detail="Purchase order not found")
+
+                po_number, po_vendor_id, po_status = po
+
+                if po_vendor_id != vendor_id:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="The purchase order belongs to a different vendor"
+                    )
+
+                if po_status == "cancelled":
+                    raise HTTPException(
+                        status_code=400,
+                        detail="The purchase order is cancelled"
+                    )
+
+            cursor.execute(
+                """
+                UPDATE invoices
+                SET po_id = %s,
+                    updated_at = NOW()
+                WHERE invoice_id = %s
+                """,
+                (body.po_id, invoice_id)
+            )
+
+        conn.commit()
+
+        return {
+            "invoice_id": invoice_id,
+            "po_id": body.po_id,
+            "po_number": po_number
+        }
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()

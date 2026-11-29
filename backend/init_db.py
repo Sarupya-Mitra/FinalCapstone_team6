@@ -14,6 +14,7 @@ from sqlalchemy import func, select, text
 
 import models  # noqa: F401  (registers tables on Base.metadata)
 from migrate import apply_migrations
+from sample_data.seed_procurement import seed_procurement
 from database import DB_NAME, Base, SessionLocal, check_connection, create_database_if_missing, engine
 from models import (
     Approver,
@@ -252,6 +253,14 @@ def main() -> None:
 
     if args.no_seed:
         return
+    seed_base_data()
+    # Procurement demo data (vendor master data, POs, GRNs) is seeded with raw
+    # SQL and also fills databases that already had the base sample data.
+    print("Seeding procurement data...")
+    seed_procurement()
+
+
+def seed_base_data() -> None:
     with SessionLocal() as session:
         if session.scalar(select(func.count()).select_from(Vendor)):
             print("Data already present; skipping seed (use --reset to reseed).")

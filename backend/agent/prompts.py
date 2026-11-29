@@ -15,6 +15,7 @@ Return ONLY one JSON object (no markdown, no commentary) with exactly these keys
   "subtotal": number or null,
   "tax_amount": number or null,
   "total_amount": number or null,
+  "po_number": purchase order number referenced on the invoice (e.g. "PO-2026-0001") or null,
   "items": [
     {
       "line_no": integer starting at 1,

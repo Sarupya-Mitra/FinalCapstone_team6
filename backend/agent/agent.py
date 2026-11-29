@@ -114,6 +114,7 @@ def _sanitize_extraction(raw: dict) -> dict:
         "subtotal": _to_number(raw.get("subtotal")),
         "tax_amount": _to_number(raw.get("tax_amount")),
         "total_amount": _to_number(raw.get("total_amount")),
+        "po_number": _to_text(raw.get("po_number"), 50),
         "items": items,
     }
 
@@ -134,6 +135,7 @@ def your_ai_agent(extracted_text: str, invoice_id: int | None = None) -> dict:
             "subtotal": 1000.00,
             "tax_amount": 100.00,
             "total_amount": 1100.00,
+            "po_number": "PO-2026-0001",
             "items": [{"line_no", "item_name", "quantity",
                        "unit_price", "line_total"}, ...]
         }

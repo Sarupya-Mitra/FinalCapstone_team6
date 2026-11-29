@@ -1,0 +1,90 @@
+[
+  {
+    "file": "p01_po_match_ok_abc.pdf",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-201",
+    "po_number": "PO-2026-0101",
+    "total": "3500.00",
+    "expect": "Invoice, PO and GRN agree: three-way match passes."
+  },
+  {
+    "file": "p02_price_mismatch_bright.pdf",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-301",
+    "po_number": "PO-2026-0102",
+    "total": "14730.00",
+    "expect": "Printer Ink billed at 1350.00 vs PO price 1200.00 (+12.5%): PO price match fails."
+  },
+  {
+    "file": "p03_qty_over_po_metro.pdf",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-501",
+    "po_number": "PO-2026-0103",
+    "total": "11328.00",
+    "expect": "12 billed vs 10 ordered and 10 received: quantity match fails."
+  },
+  {
+    "file": "p04_short_delivery_abc.pdf",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-202",
+    "po_number": "PO-2026-0104",
+    "total": "70800.00",
+    "expect": "5 billed, matches PO, but only 3 received: three-way match fails."
+  },
+  {
+    "file": "p05_rejected_goods_acme.pdf",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-1101",
+    "po_number": "PO-2026-0105",
+    "total": "44840.00",
+    "expect": "4 billed, 4 received but 1 rejected (3 accepted): three-way match fails."
+  },
+  {
+    "file": "p06_no_po_bright.pdf",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-302",
+    "po_number": null,
+    "total": "14160.00",
+    "expect": "No PO referenced: flagged by the PO policy."
+  },
+  {
+    "file": "p07_po_of_other_vendor_metro.pdf",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-502",
+    "po_number": "PO-2026-0101",
+    "total": "3500.00",
+    "expect": "References ABC's PO-2026-0101: the PO is not linked and is flagged."
+  },
+  {
+    "file": "p08_bank_mismatch_nimbus.pdf",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-4001",
+    "po_number": "PO-2026-0108",
+    "total": "9440.00",
+    "expect": "Bank account printed differs from the vendor master: vendor verification fails."
+  },
+  {
+    "file": "p09_unverified_vendor_greenleaf.pdf",
+    "vendor": "Greenleaf Catering",
+    "invoice_number": "GLC-701",
+    "po_number": "PO-2026-0109",
+    "total": "21000.00",
+    "expect": "Matches PO and GRN, but the vendor is unverified: vendor verification warns."
+  },
+  {
+    "file": "p10_semantic_duplicate_abc.pdf",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC/201-A",
+    "po_number": "PO-2026-0101",
+    "total": "3500.00",
+    "expect": "Upload after p01: same vendor, amounts and items with a different number: semantic duplicate."
+  },
+  {
+    "file": "p11_not_received_blueriver.pdf",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-801",
+    "po_number": "PO-2026-0112",
+    "total": "11800.00",
+    "expect": "Billed before any goods receipt: three-way match fails (nothing received)."
+  }
+]

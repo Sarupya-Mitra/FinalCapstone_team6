@@ -96,6 +96,7 @@ def test_sanitize_extraction_normalises_fields():
         "subtotal": 1000.0,
         "tax_amount": 100.0,
         "total_amount": 1100.0,
+        "po_number": None,
         "items": [
             {"line_no": 1, "item_name": "Paper", "quantity": 2.0, "unit_price": 500.0, "line_total": 1000.0}
         ],
