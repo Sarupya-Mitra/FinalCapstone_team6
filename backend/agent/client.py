@@ -1,5 +1,6 @@
 """
-Thin OpenRouter chat-completions client (stdlib only).
+Thin OpenAI-compatible chat-completions client (stdlib only).
+Works with the local, openrouter and foundry providers (see agent/config.py).
 
 All failures are raised as AIAgentError with a `run_status` that matches the
 extraction_runs.status constraint: 'failed', 'timeout' or 'rate_limited'.
@@ -9,6 +10,7 @@ import json
 import re
 import socket
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from agent import config
@@ -20,10 +22,32 @@ class AIAgentError(Exception):
         self.run_status = run_status
 
 
+def _endpoint_url() -> str:
+    url = f"{config.AI_BASE_URL}/chat/completions"
+    if config.AI_API_VERSION:
+        url += "?" + urllib.parse.urlencode({"api-version": config.AI_API_VERSION})
+    return url
+
+
+def _headers() -> dict:
+    headers = {"Content-Type": "application/json"}
+    if config.AI_PROVIDER == "foundry":
+        # Azure uses an api-key header instead of a bearer token
+        headers["api-key"] = config.AI_API_KEY
+    elif config.AI_API_KEY:
+        headers["Authorization"] = f"Bearer {config.AI_API_KEY}"
+    if config.AI_PROVIDER == "openrouter":
+        headers["HTTP-Referer"] = config.OPENROUTER_SITE_URL
+        headers["X-Title"] = config.OPENROUTER_APP_NAME
+    return headers
+
+
 def chat_completion(messages: list[dict], max_tokens: int = 2000) -> str:
-    """Send a chat request to OpenRouter and return the assistant text."""
-    if not config.OPENROUTER_API_KEY:
-        raise AIAgentError("OpenRouter API key is not configured")
+    """Send a chat request to the configured provider and return the assistant text."""
+    if not config.AI_BASE_URL or not config.AI_MODEL:
+        raise AIAgentError(f"AI provider '{config.AI_PROVIDER}' is not configured")
+    if config.AI_KEY_REQUIRED and not config.AI_API_KEY:
+        raise AIAgentError(f"AI provider '{config.AI_PROVIDER}' API key is not configured")
 
     payload = {
         "model": config.AI_MODEL,
@@ -32,20 +56,15 @@ def chat_completion(messages: list[dict], max_tokens: int = 2000) -> str:
         "max_tokens": max_tokens,
     }
     request = urllib.request.Request(
-        f"{config.OPENROUTER_BASE_URL}/chat/completions",
+        _endpoint_url(),
         data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {config.OPENROUTER_API_KEY}",
-            "Content-Type": "application/json",
-            "HTTP-Referer": config.OPENROUTER_SITE_URL,
-            "X-Title": config.OPENROUTER_APP_NAME,
-        },
+        headers=_headers(),
         method="POST",
     )
 
     try:
         with urllib.request.urlopen(
-            request, timeout=config.OPENROUTER_TIMEOUT
+            request, timeout=config.AI_TIMEOUT
         ) as response:
             body = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as e:

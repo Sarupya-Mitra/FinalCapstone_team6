@@ -1,5 +1,5 @@
 """
-Invoice AI agent (OpenRouter).
+Invoice AI agent (provider set by AI_PROVIDER in backend/.env).
 
 - your_ai_agent(extracted_text): proposes invoice fields from PDF text.
 - review_invoice_with_ai(invoice, items): advisory checks before submission.

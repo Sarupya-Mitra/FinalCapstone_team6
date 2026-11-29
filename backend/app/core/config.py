@@ -5,6 +5,7 @@ All values come from a single file, backend/.env (see backend/.env.example).
 Real process environment variables take precedence over the file.
 """
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -32,15 +33,39 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
-    # AI agent (OpenRouter)
+    # ---------------------------------------------------------------
+    # AI agent: which LLM provider to use.
+    #   local      -> any OpenAI-compatible local server (Ollama, LM Studio)
+    #   openrouter -> OpenRouter
+    #   foundry    -> Azure AI Foundry / Azure OpenAI deployment
+    # ---------------------------------------------------------------
+    AI_PROVIDER: Literal["local", "openrouter", "foundry"] = "local"
+    # Seconds per request (local models on CPU can be slow)
+    AI_TIMEOUT: float = 120
+    # Upper bound on invoice text sent to the model
+    AI_MAX_INPUT_CHARS: int = 20000
+
+    # Local (Ollama default; LM Studio is http://localhost:1234/v1)
+    LOCAL_LLM_BASE_URL: str = "http://localhost:11434/v1"
+    LOCAL_LLM_MODEL: str = "llama3.2:3b"
+    LOCAL_LLM_API_KEY: str = ""  # usually not needed
+
+    # OpenRouter
     OPENROUTER_API_KEY: str = ""
     OPENROUTER_MODEL: str = "meta-llama/llama-3.3-70b-instruct:free"
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
-    OPENROUTER_TIMEOUT: float = 60
     OPENROUTER_APP_NAME: str = "Invoice Processing System"
     OPENROUTER_SITE_URL: str = "http://localhost"
-    # Upper bound on invoice text sent to the model
-    AI_MAX_INPUT_CHARS: int = 20000
+
+    # Azure AI Foundry. FOUNDRY_ENDPOINT is the base URL that
+    # "/chat/completions" is appended to, e.g.
+    #   https://<resource>.openai.azure.com/openai/v1            (v1 API, no version)
+    #   https://<resource>.openai.azure.com/openai/deployments/<deployment>
+    #                                                            (needs FOUNDRY_API_VERSION)
+    FOUNDRY_ENDPOINT: str = ""
+    FOUNDRY_API_KEY: str = ""
+    FOUNDRY_MODEL: str = ""  # deployment name
+    FOUNDRY_API_VERSION: str = ""  # e.g. 2024-10-21; leave empty for the v1 API
 
     model_config = SettingsConfigDict(
         # Absolute path so it works no matter which directory the app runs from

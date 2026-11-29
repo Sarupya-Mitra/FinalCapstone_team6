@@ -260,9 +260,20 @@ class _FakeResponse(io.BytesIO):
         return False
 
 
+def _use_provider(monkeypatch, provider, api_key="test-key", base_url="https://llm.example/v1",
+                  model="test-model", api_version="", key_required=True):
+    cfg = client_module.config
+    monkeypatch.setattr(cfg, "AI_PROVIDER", provider)
+    monkeypatch.setattr(cfg, "AI_API_KEY", api_key)
+    monkeypatch.setattr(cfg, "AI_BASE_URL", base_url)
+    monkeypatch.setattr(cfg, "AI_MODEL", model)
+    monkeypatch.setattr(cfg, "AI_API_VERSION", api_version)
+    monkeypatch.setattr(cfg, "AI_KEY_REQUIRED", key_required)
+
+
 @pytest.fixture
 def api_key(monkeypatch):
-    monkeypatch.setattr(client_module.config, "OPENROUTER_API_KEY", "test-key")
+    _use_provider(monkeypatch, "openrouter")
 
 
 def _patch_urlopen(monkeypatch, result):
@@ -275,9 +286,61 @@ def _patch_urlopen(monkeypatch, result):
 
 
 def test_chat_completion_requires_api_key(monkeypatch):
-    monkeypatch.setattr(client_module.config, "OPENROUTER_API_KEY", "")
+    _use_provider(monkeypatch, "openrouter", api_key="")
     with pytest.raises(AIAgentError, match="not configured"):
         chat_completion([])
+
+
+def test_chat_completion_requires_endpoint(monkeypatch):
+    _use_provider(monkeypatch, "foundry", base_url="")
+    with pytest.raises(AIAgentError, match="not configured"):
+        chat_completion([])
+
+
+def _capture_request(monkeypatch):
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["url"] = request.full_url
+        captured["headers"] = {k.lower(): v for k, v in request.header_items()}
+        captured["body"] = json.loads(request.data)
+        return _FakeResponse(json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode())
+
+    monkeypatch.setattr(client_module.urllib.request, "urlopen", fake_urlopen)
+    return captured
+
+
+def test_local_provider_needs_no_key(monkeypatch):
+    _use_provider(monkeypatch, "local", api_key="", base_url="http://localhost:11434/v1",
+                  model="llama3.2:3b", key_required=False)
+    captured = _capture_request(monkeypatch)
+
+    assert chat_completion([{"role": "user", "content": "hi"}]) == "ok"
+    assert captured["url"] == "http://localhost:11434/v1/chat/completions"
+    assert "authorization" not in captured["headers"]
+    assert captured["body"]["model"] == "llama3.2:3b"
+
+
+def test_openrouter_provider_uses_bearer_token(monkeypatch, api_key):
+    captured = _capture_request(monkeypatch)
+    chat_completion([])
+    assert captured["headers"]["authorization"] == "Bearer test-key"
+    assert "x-title" in captured["headers"]
+
+
+def test_foundry_provider_uses_api_key_header_and_version(monkeypatch):
+    _use_provider(monkeypatch, "foundry",
+                  base_url="https://res.openai.azure.com/openai/deployments/gpt-4o",
+                  api_version="2024-10-21")
+    captured = _capture_request(monkeypatch)
+
+    chat_completion([])
+    assert captured["url"] == (
+        "https://res.openai.azure.com/openai/deployments/gpt-4o"
+        "/chat/completions?api-version=2024-10-21"
+    )
+    assert captured["headers"]["api-key"] == "test-key"
+    assert "authorization" not in captured["headers"]
 
 
 def test_chat_completion_returns_message_content(monkeypatch, api_key):
