@@ -1,14 +1,11 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { invoicesApi } from '../../api/endpoints'
+import { bulkApi, invoicesApi } from '../../api/endpoints'
 import { useVendors } from '../../components/invoice'
 import { Alert, Button, Container, Field, Hero, Section, Spinner } from '../../components/ui'
 import { formatBytes } from '../../lib/format'
+import { ACCEPT_ATTR, FORMATS_LABEL, fileProblem } from '../../lib/invoiceFiles'
 
-const MAX_BYTES = 10 * 1024 * 1024 // matches MAX_FILE_SIZE in backend/app/core/config.py
-
-// PDFs, plus photos/scans that the backend converts and reads with OCR
-const ACCEPTED = /\.(pdf|jpe?g|png|tiff?)$/i
 
 export default function UploadInvoicePage() {
   const navigate = useNavigate()
@@ -27,10 +24,7 @@ export default function UploadInvoicePage() {
   const pickFile = (f) => {
     setError(null)
     if (!f) return
-    const errs = {}
-    if (!ACCEPTED.test(f.name)) errs.file = 'Upload a PDF or a photo/scan (JPG, PNG or TIFF).'
-    else if (f.size > MAX_BYTES) errs.file = `File is ${formatBytes(f.size)}; the limit is 10 MB.`
-    else if (f.size === 0) errs.file = 'The file is empty.'
+    const errs = { file: fileProblem(f) || undefined }
     setFieldErrors((e) => ({ ...e, file: errs.file }))
     setFile(errs.file ? null : f)
   }
@@ -38,13 +32,29 @@ export default function UploadInvoicePage() {
   const onSubmit = async (e) => {
     e.preventDefault()
     const errs = {}
-    if (!vendorId) errs.vendor = 'Choose the vendor that issued this invoice.'
-    if (!file) errs.file = fieldErrors.file || 'Choose a PDF or an image of the invoice.'
+    if (!file) errs.file = fieldErrors.file || 'Choose the invoice file.'
     setFieldErrors(errs)
     if (Object.keys(errs).length) return
 
     setError(null)
     setStep('upload')
+
+    // No vendor chosen: the bulk pipeline reads the file and finds the vendor
+    if (!vendorId) {
+      try {
+        const batch = await bulkApi.create(file.name)
+        const result = await bulkApi.addFiles(batch.batch_id, [file])
+        const rejected = result.files.filter((f) => !f.accepted)
+        navigate(`/clerk/bulk/${batch.batch_id}`, {
+          state: { justUploaded: true, accepted: result.accepted, rejected },
+        })
+      } catch (err) {
+        setError({ message: err.message })
+        setStep(null)
+      }
+      return
+    }
+
     let invoice
     try {
       invoice = await invoicesApi.upload(vendorId, file)
@@ -71,7 +81,7 @@ export default function UploadInvoicePage() {
   return (
     <>
       <Hero eyebrow="Clerk · New invoice" title="Upload an invoice">
-        A PDF, or a photo or scan (JPG, PNG, TIFF), up to 10 MB. Scans and photos are read with OCR. The file is compressed and stored, then AI reads the invoice fields and line items.
+        {FORMATS_LABEL}, up to 10 MB. Scans and photos are read with OCR. Don't know the vendor? Leave it blank and the system finds it, or suggests a new vendor with its details filled in.
       </Hero>
 
       <Container>
@@ -97,14 +107,14 @@ export default function UploadInvoicePage() {
               {vendorsError && <Alert tone="error">Could not load vendors: {vendorsError.message}</Alert>}
 
               <Field
-                label="Vendor"
+                label="Vendor (optional)"
                 htmlFor="vendor"
                 error={fieldErrors.vendor}
                 hint={
                   <>
-                    Vendor not listed?{' '}
-                    <Link to="/clerk/vendors" className="text-primary font-normal">
-                      Add a vendor
+                    Leave blank to detect the vendor automatically. Many files?{' '}
+                    <Link to="/clerk/bulk" className="text-primary font-normal">
+                      Use bulk upload
                     </Link>
                   </>
                 }
@@ -119,7 +129,7 @@ export default function UploadInvoicePage() {
                   }}
                   disabled={busy || vendorsLoading}
                 >
-                  <option value="">{vendorsLoading ? 'Loading vendors…' : 'Select a vendor'}</option>
+                  <option value="">{vendorsLoading ? 'Loading vendors…' : 'Detect automatically'}</option>
                   {activeVendors.map((v) => (
                     <option key={v.vendor_id} value={v.vendor_id}>
                       {v.vendor_name} · {v.tax_id}
@@ -128,7 +138,7 @@ export default function UploadInvoicePage() {
                 </select>
               </Field>
 
-              <Field label="Invoice PDF" error={fieldErrors.file}>
+              <Field label="Invoice file" error={fieldErrors.file}>
                 <div
                   onDragOver={(e) => {
                     e.preventDefault()
@@ -155,7 +165,7 @@ export default function UploadInvoicePage() {
                   <input
                     ref={inputRef}
                     type="file"
-                    accept="application/pdf,.pdf,image/jpeg,image/png,image/tiff,.jpg,.jpeg,.png,.tif,.tiff"
+                    accept={ACCEPT_ATTR}
                     className="hidden"
                     onChange={(e) => {
                       pickFile(e.target.files?.[0])
@@ -172,8 +182,8 @@ export default function UploadInvoicePage() {
                       <svg viewBox="0 0 24 24" className="size-10 mx-auto text-muted" fill="none" stroke="currentColor" strokeWidth="1.4">
                         <path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" />
                       </svg>
-                      <p className="mt-4 text-title-sm">Drop a PDF or a photo here, or click to browse</p>
-                      <p className="mt-1 text-body-sm text-muted">One file at a time, up to 10 MB</p>
+                      <p className="mt-4 text-title-sm">Drop the invoice here, or click to browse</p>
+                      <p className="mt-1 text-body-sm text-muted">PDF, image, DOCX, XLSX, TXT and more, up to 10 MB</p>
                     </div>
                   )}
                 </div>
@@ -197,7 +207,7 @@ export default function UploadInvoicePage() {
 
               <div className="flex flex-wrap gap-3 pt-2">
                 <Button type="submit" loading={busy}>
-                  {step === 'upload' ? 'Uploading…' : step === 'extract' ? 'Extracting with AI…' : 'Upload invoice'}
+                  {step === 'upload' ? 'Uploading…' : step === 'extract' ? 'Extracting with AI…' : vendorId ? 'Upload invoice' : 'Upload & find vendor'}
                 </Button>
                 <Button type="button" variant="secondary" onClick={() => navigate('/clerk')} disabled={busy}>
                   Cancel
@@ -209,7 +219,7 @@ export default function UploadInvoicePage() {
               <p className="label-upper text-muted mb-5">What happens next</p>
               <ol className="space-y-5">
                 {[
-                  ['Upload', 'The PDF is checked, compressed and stored.', 'upload'],
+                  ['Upload', 'The file is checked, converted to PDF if needed, and stored in the database.', 'upload'],
                   ['AI extraction', 'Text is read (OCR for scans and photos), then the AI fills in the fields and line items.', 'extract'],
                   ['Your review', 'You check the extracted data and correct mistakes.'],
                   ['Submit', 'Automated checks run and the invoice goes to an approver.'],

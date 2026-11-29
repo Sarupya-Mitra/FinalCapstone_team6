@@ -136,3 +136,26 @@ export const assistantApi = {
   conversations: () => request('/assistant/conversations'),
   conversation: (id) => request(`/assistant/conversations/${id}`),
 }
+
+export const bulkApi = {
+  create: (name) => request('/bulk-uploads/', { method: 'POST', body: { name: name || null } }),
+  list: () => request('/bulk-uploads/'),
+  get: (id) => request(`/bulk-uploads/${id}`),
+  addFiles: (id, files) => {
+    const fd = new FormData()
+    for (const f of files) fd.append('files', f, f.name)
+    return request(`/bulk-uploads/${id}/files`, { method: 'POST', formData: fd })
+  },
+  // query: { status: 'active' | 'ready' | 'needs_vendor' | ..., limit, offset }
+  items: (id, query) => request(`/bulk-uploads/${id}/items`, { query }),
+  suggestions: (id) => request(`/bulk-uploads/${id}/vendor-suggestions`),
+  createVendor: (id, vendor, itemIds) =>
+    request(`/bulk-uploads/${id}/vendors`, { method: 'POST', body: { vendor, item_ids: itemIds } }),
+  // itemIds omitted = every ready file (the server does at most 50 per call)
+  confirm: (id, itemIds) => request(`/bulk-uploads/${id}/confirm`, { method: 'POST', body: { item_ids: itemIds ?? null } }),
+  assignVendor: (itemId, vendorId) =>
+    request(`/bulk-uploads/items/${itemId}/vendor`, { method: 'PUT', body: { vendor_id: vendorId } }),
+  retry: (itemId) => request(`/bulk-uploads/items/${itemId}/retry`, { method: 'POST' }),
+  discard: (itemId) => request(`/bulk-uploads/items/${itemId}`, { method: 'DELETE' }),
+  pdf: (itemId) => requestBlob(`/bulk-uploads/items/${itemId}/pdf`),
+}

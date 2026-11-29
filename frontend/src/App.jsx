@@ -7,6 +7,8 @@ import ClerkInvoicesPage from './pages/clerk/ClerkInvoicesPage'
 import UploadInvoicePage from './pages/clerk/UploadInvoicePage'
 import InvoiceReviewPage from './pages/clerk/InvoiceReviewPage'
 import VendorsPage from './pages/clerk/VendorsPage'
+import BulkUploadPage from './pages/clerk/BulkUploadPage'
+import BulkBatchPage from './pages/clerk/BulkBatchPage'
 import ApprovalQueuePage from './pages/approver/ApprovalQueuePage'
 import ApprovalDetailPage from './pages/approver/ApprovalDetailPage'
 import AuditListPage from './pages/auditor/AuditListPage'
@@ -32,6 +34,8 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/clerk" element={<ClerkInvoicesPage />} />
           <Route path="/clerk/upload" element={<UploadInvoicePage />} />
+          <Route path="/clerk/bulk" element={<BulkUploadPage />} />
+          <Route path="/clerk/bulk/:id" element={<BulkBatchPage />} />
           <Route path="/clerk/invoices/:id" element={<InvoiceReviewPage />} />
           <Route path="/clerk/vendors" element={<VendorsPage />} />
         </Route>

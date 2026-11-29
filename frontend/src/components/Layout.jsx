@@ -8,6 +8,7 @@ const NAV = {
   clerk: [
     { to: '/clerk', label: 'Invoices', end: true },
     { to: '/clerk/upload', label: 'Upload' },
+    { to: '/clerk/bulk', label: 'Bulk upload' },
     { to: '/clerk/vendors', label: 'Vendors' },
     { to: '/purchase-orders', label: 'Purchase orders' },
     { to: '/policies', label: 'Policies' },

@@ -15,7 +15,7 @@ Clerks upload invoices as PDFs or as photos and scans. The AI reads them, and de
 
 | Role | Main pages |
 |---|---|
-| **Clerk** | Upload a PDF or photo; AI extraction (OCR for scans); review and correct; link the PO and cost center; submit. Also maintains vendors, purchase orders and goods receipts |
+| **Clerk** | Upload one invoice or a whole stack (bulk upload with automatic vendor matching) as PDF, photo, DOCX, XLSX, TXT and more; AI extraction (OCR for scans); review and correct; link the PO and cost center; submit. Also maintains vendors, purchase orders and goods receipts |
 | **Approver** | Approval queue sorted by risk; per invoice: checks with evidence, risk score, the agent's briefing and its trace; approve or reject (escalated invoices need a justification); verify or suspend vendors |
 | **Auditor** | Every invoice's full trail (corrections, AI runs, checks, decisions, agent trace); read-only insights: dashboard, audit log, escalations, budgets, AI performance |
 | **Admin** | Dashboard and analytics, payments, budgets and cost centers, users, control settings, audit log, AI observability |
@@ -62,6 +62,7 @@ It is safe to run again.
 | `python init_db.py --reset` | **Deletes all tables and data**, then rebuilds everything |
 | `python init_db.py --no-seed` | Tables and migrations only, no sample data |
 | `python migrate.py` | After pulling new code: applies only new migrations (`--status` lists them) |
+| `python migrate_uploads_to_db.py` | Once, after migration 010: moves old files from `backend/uploads/` into the database and deletes the folder (`--dry-run` to preview) |
 
 Never edit a migration that has already been shared. Add a new numbered file instead.
 
@@ -194,9 +195,29 @@ verification_agent -> compliance_agent -> risk_assessment -> orchestrator <-> to
 - **Agent trace:** every step (controls, model calls with tokens, lookups) is shown in the **Agent trace** tab for approvers and auditors.
 - **Speed:** with the local `llama3.2:3b`, a submission takes about 35-90 s, and briefings are useful but imperfect. A Foundry model is faster and more accurate.
 
+### File formats and storage
+
+Accepted (`app/services/document_converter.py`): **PDF**, images (**JPG, PNG, TIFF, BMP, GIF, WEBP**), **DOCX, ODT, XLSX, RTF, TXT, CSV, HTML**. The format is checked from the file's bytes, not just its extension. Old binary **.doc / .xls are rejected** with a message to save as DOCX/XLSX or PDF.
+
+Every upload is converted to a PDF for viewing and extraction. Office and text files become PDFs with a real text layer, so they never need OCR. **Both the original file and the PDF are stored in the database** (`invoice_original_files.file_data`, `invoice_files`); nothing is written to disk.
+
+### Bulk upload and automatic vendor matching
+
+`/clerk/bulk`: drop many files or a whole folder (up to `BULK_MAX_FILES_PER_BATCH`, 10 MB each).
+
+- **Batching so nothing overloads:** the browser sends 5 files per request, 2 requests at a time. The API only stores the bytes (`upload_batch_items`, a database-backed queue). A background worker (`app/services/bulk_upload.py`) processes them with two separate limits: `BULK_WORKERS` documents at a time for conversion and OCR (CPU-bound), and `BULK_LLM_CONCURRENCY` model calls at a time. A local Ollama model on CPU answers one request at a time, so keep it at **1** locally and raise it to 4–8 on Foundry or OpenRouter. Rows are claimed with `FOR UPDATE SKIP LOCKED`, and rows left half-processed by a restart are re-queued.
+- **Per file:** read (text layer / OCR) → AI extraction, which also returns the seller's name, address, email, phone and tax ID → vendor matching → `ready`, `needs_vendor`, `duplicate` or `failed`.
+- **Vendor matching** (`agent/vendor_match/`), cheapest and most reliable first:
+  1. **Direct SQL lookups, no AI:** tax ID, bank account (keyed hash), PO number, email domain, phone, fuzzy company name. If exactly one vendor holds a strong identifier (tax ID, bank or PO) and nothing points elsewhere, it is assigned straight away.
+  2. **LangGraph vendor agent**, only when that doesn't settle it (name-only hits, conflicting identifiers): the model chooses among `search_vendors_by_name`, `lookup_vendor_by_tax_id`, `lookup_vendor_by_email_domain`, `find_vendor_by_po_number`, `check_bank_account_on_document`, `get_vendor_profile` and `compare_invoice_items_with_vendor`, within `VENDOR_AGENT_MAX_TOOL_CALLS`. It can only pick a vendor that a tool returned, bank numbers never reach the model, and a name-only choice is capped at 80% confidence.
+  3. If the agent is off or fails, the deterministic ranking decides.
+- **What the clerk sees:** the matched vendor with its evidence, **other existing vendors the invoice might belong to** (ranked, with reasons, one-click "Use this"), the agent's tool trace, and for unknown vendors a **prefilled, editable "create vendor" form**. Files from the same unknown vendor share one suggestion. Vendors created this way start as `unverified` until an approver verifies them.
+- **Confirm** turns `ready` files into invoices at status `extracted`, reusing the text and extraction already done. The normal review → submit → approval flow follows.
+- The single upload page works the same way when the vendor is left blank.
+
 ### Scanned invoices and photos (OCR)
 
-Clerks can upload a **PDF or a photo/scan** (JPG, PNG, TIFF).
+Clerks can upload a **PDF or a photo/scan** (JPG, PNG, TIFF, BMP, GIF, WEBP).
 
 - **Images** are rotated upright from their EXIF tag, downscaled to about 200 dpi A4 and converted to PDF. Storage, viewing and extraction then work the same as for PDFs. The original image is kept, and re-uploading the same photo is detected as a duplicate.
 - **Reading order** (`app/services/document_reader.py`), page by page:
