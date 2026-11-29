@@ -15,6 +15,12 @@ import PurchaseOrdersPage from './pages/procurement/PurchaseOrdersPage'
 import PurchaseOrderDetailPage from './pages/procurement/PurchaseOrderDetailPage'
 import PoliciesPage from './pages/policies/PoliciesPage'
 import PolicyDetailPage from './pages/policies/PolicyDetailPage'
+import DashboardPage from './pages/admin/DashboardPage'
+import UsersPage from './pages/admin/UsersPage'
+import OrganisationPage from './pages/admin/OrganisationPage'
+import PaymentsPage from './pages/admin/PaymentsPage'
+import OversightPage from './pages/admin/OversightPage'
+import SettingsAiPage from './pages/admin/SettingsAiPage'
 
 export default function App() {
   return (
@@ -43,6 +49,23 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/auditor" element={<AuditListPage />} />
           <Route path="/auditor/invoices/:id" element={<AuditDetailPage />} />
+        </Route>
+      </Route>
+
+      {/* Admin portal: admins manage, auditors read (oversight) */}
+      <Route element={<RequireAuth roles={['admin', 'auditor']} />}>
+        <Route element={<Layout />}>
+          <Route path="/insights" element={<DashboardPage />} />
+          <Route path="/insights/budgets" element={<OrganisationPage />} />
+          <Route path="/insights/payments" element={<PaymentsPage />} />
+          <Route path="/insights/oversight" element={<OversightPage />} />
+          <Route path="/insights/ai" element={<SettingsAiPage />} />
+        </Route>
+      </Route>
+      <Route element={<RequireAuth role="admin" />}>
+        <Route element={<Layout />}>
+          <Route path="/admin/users" element={<UsersPage />} />
+          <Route path="/admin/vendors" element={<VendorsPage />} />
         </Route>
       </Route>
 

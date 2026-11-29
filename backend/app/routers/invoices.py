@@ -15,6 +15,8 @@ from app.schemas.invoice import (InvoiceResponse,InvoiceSubmit,InvoiceExtraction
                                  InvoiceCorrectionSubmit)
 from app.db.database import get_connection_db
 from app.schemas.purchase_order import InvoicePOLink
+from app.schemas.admin import CostCenterAssign
+from app.services.feedback import record_extraction_feedback
 from app.services.procurement import apply_po_reference
 from app.services.document_reader import (DocumentReadError, IMAGE_EXTENSIONS,
                                           image_to_pdf, is_image, read_document)
@@ -23,6 +25,7 @@ from app.routers.auth import require_role
 from app.core.config import UPLOAD_DIR,MAX_FILE_SIZE,ALLOWED_EXTENSIONS,BASE_DIR
 from app.services.pdf_storage import (compress_pdf, upload_pdf, load_pdf,
                                       load_invoice_pdf_for_viewing, inline_pdf_response)
+from app.services.audit import audit_details
 from agent.graph import run_invoice_review
 from agent import (your_ai_agent, review_invoice_with_ai, AIAgentError,
                    AI_PROVIDER, AI_MODEL)
@@ -82,7 +85,8 @@ def get_invoices(
                     po_id,
                     po_reference,
                     (SELECT p.po_number FROM purchase_orders p
-                      WHERE p.po_id = invoices.po_id) AS po_number
+                      WHERE p.po_id = invoices.po_id) AS po_number,
+                    cost_center_id
                 FROM invoices
                 WHERE 1=1"""
             params = []
@@ -147,7 +151,8 @@ def get_invoice(
                     po_id,
                     po_reference,
                     (SELECT p.po_number FROM purchase_orders p
-                      WHERE p.po_id = invoices.po_id) AS po_number
+                      WHERE p.po_id = invoices.po_id) AS po_number,
+                    cost_center_id
                 FROM invoices
                 WHERE invoice_id = %s
                 AND uploaded_by_clerk_id = %s
@@ -407,6 +412,8 @@ def upload_invoice(
                 ]
 
                 invoice = dict(zip(columns, row))
+                audit_details(entity_id=invoice["invoice_id"], vendor_id=vendor_id,
+                              filename=original_filename, source_type=source_type)
 
                 # Store the compressed PDF in the same transaction
                 upload_pdf(cursor, invoice["invoice_id"], original_filename, compressed)
@@ -967,7 +974,8 @@ def get_invoice_for_review(
                     po_id,
                     po_reference,
                     (SELECT p.po_number FROM purchase_orders p
-                      WHERE p.po_id = invoices.po_id) AS po_number
+                      WHERE p.po_id = invoices.po_id) AS po_number,
+                    cost_center_id
                 FROM invoices
                 WHERE invoice_id = %s
                   AND uploaded_by_clerk_id = %s
@@ -1936,6 +1944,9 @@ def submit_invoice(
             # score the risk and store all checks
             # -----------------------------------------
 
+            # Human feedback: what the AI extracted vs what the clerk submitted
+            record_extraction_feedback(cursor, invoice_id)
+
             all_checks, risk = run_invoice_review(
                 cursor,
                 invoice_id,
@@ -2124,6 +2135,65 @@ def link_purchase_order(
             "po_id": body.po_id,
             "po_number": po_number
         }
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+
+
+# ------------------------------------------------------------------
+# ASSIGN THE COST CENTER (whose budget the invoice is charged to)
+# ------------------------------------------------------------------
+@router.put("/{invoice_id}/cost-center")
+def assign_cost_center(
+    invoice_id: int,
+    body: CostCenterAssign,
+    current_user: dict = Depends(require_role("clerk"))
+):
+    conn = get_connection_db()
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT status FROM invoices
+                WHERE invoice_id = %s AND uploaded_by_clerk_id = %s
+                FOR UPDATE
+                """,
+                (invoice_id, current_user["id"])
+            )
+            row = cursor.fetchone()
+
+            if row is None:
+                raise HTTPException(status_code=404, detail="Invoice not found")
+
+            if row[0] not in PO_LINK_EDITABLE_STATUSES:
+                raise HTTPException(
+                    status_code=400,
+                    detail="The cost center can only be changed before the invoice is submitted"
+                )
+
+            if body.cost_center_id is not None:
+                cursor.execute(
+                    "SELECT active FROM cost_centers WHERE cost_center_id = %s",
+                    (body.cost_center_id,)
+                )
+                cc = cursor.fetchone()
+                if cc is None:
+                    raise HTTPException(status_code=404, detail="Cost center not found")
+                if not cc[0]:
+                    raise HTTPException(status_code=400, detail="The cost center is inactive")
+
+            cursor.execute(
+                "UPDATE invoices SET cost_center_id = %s, updated_at = NOW() WHERE invoice_id = %s",
+                (body.cost_center_id, invoice_id)
+            )
+
+        conn.commit()
+        return {"invoice_id": invoice_id, "cost_center_id": body.cost_center_id}
 
     except Exception:
         conn.rollback()

@@ -25,6 +25,7 @@ from app.schemas.policy import (
     PolicySearch,
     PolicySearchHit,
 )
+from app.services.audit import audit_details
 
 router = APIRouter(prefix="/policies", tags=["Policies"])
 
@@ -215,6 +216,7 @@ def upload_policy(
         raise
     finally:
         conn.close()
+    audit_details(entity_id=result["document_id"], code=code, chunks=result["chunks"])
     return get_policy(result["document_id"], current_user)
 
 

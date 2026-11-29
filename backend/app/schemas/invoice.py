@@ -45,6 +45,7 @@ class InvoiceResponse(BaseModel):
     po_id: int | None = None
     po_reference: str | None = None
     po_number: str | None = None
+    cost_center_id: int | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

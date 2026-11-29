@@ -111,7 +111,7 @@ def test_create_po_computes_totals_and_commits(fake_db):
     insert = next(p for sql, p in conn.executed if sql.startswith("INSERT INTO purchase_orders"))
     # subtotal, tax, total are computed, not taken from the client
     assert insert[5:8] == (Decimal("3500.00"), Decimal("630.00"), Decimal("4130.00"))
-    assert insert[-2:] == ("clerk", 3)
+    assert insert[-3:] == ("clerk", 3, None)  # creator, then cost center (none given)
     items = [p for sql, p in conn.executed if sql.startswith("INSERT INTO purchase_order_items")]
     assert len(items) == 2
     assert conn.committed
@@ -253,7 +253,8 @@ def test_apply_po_reference_matches_normalized_number_of_same_vendor():
     sql, params = conn.executed[0]
     assert "p.vendor_id = i.vendor_id" in sql
     assert "COALESCE( i.po_id," in sql  # a manual link is never overwritten
-    assert params == ("po-2026-0101", "PO20260101", 5)
+    assert params == ("po-2026-0101", "PO20260101", "PO20260101", 5)
+    assert "cost_center_id = COALESCE(" in sql  # inherits the PO's cost center
 
 
 def test_extraction_sanitizer_keeps_po_number():

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CostCenterSelect from '../../components/CostCenterSelect'
 import { useNavigate } from 'react-router-dom'
 import { purchaseOrdersApi } from '../../api/endpoints'
 import { useAuth } from '../../auth/AuthContext'
@@ -119,6 +120,7 @@ export function PurchaseOrderModal({ po, onClose, onSaved }) {
           vendor_id: String(po.vendor_id),
           order_date: po.order_date,
           expected_delivery_date: po.expected_delivery_date || '',
+          cost_center_id: po.cost_center_id ?? null,
           currency: po.currency,
           tax_amount: String(po.tax_amount),
           notes: po.notes || '',
@@ -128,7 +130,7 @@ export function PurchaseOrderModal({ po, onClose, onSaved }) {
             unit_price: String(i.unit_price),
           })),
         }
-      : { po_number: '', vendor_id: '', order_date: today(), expected_delivery_date: '', currency: 'INR', tax_amount: '0', notes: '', items: [emptyLine()] }
+      : { po_number: '', vendor_id: '', order_date: today(), expected_delivery_date: '', currency: 'INR', tax_amount: '0', notes: '', cost_center_id: null, items: [emptyLine()] }
   )
   const [showErrors, setShowErrors] = useState(false)
   const [error, setError] = useState(null)
@@ -169,6 +171,7 @@ export function PurchaseOrderModal({ po, onClose, onSaved }) {
       currency: form.currency.toUpperCase(),
       tax_amount: form.tax_amount,
       notes: form.notes.trim() || null,
+      cost_center_id: form.cost_center_id,
       items: form.items.map((l) => ({ item_name: l.item_name.trim(), quantity: l.quantity, unit_price: l.unit_price })),
     }
     setSaving(true)
@@ -258,6 +261,10 @@ export function PurchaseOrderModal({ po, onClose, onSaved }) {
             + Add line
           </Button>
         </div>
+
+        <Field label="Cost center (budget)" htmlFor="po-cc" hint="Invoices against this PO are charged to this budget.">
+          <CostCenterSelect id="po-cc" value={form.cost_center_id} onChange={(v) => setForm((s) => ({ ...s, cost_center_id: v }))} />
+        </Field>
 
         <Field label="Notes" htmlFor="po-notes">
           <textarea id="po-notes" className="field min-h-20" value={form.notes} onChange={set('notes')} maxLength={2000} />

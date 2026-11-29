@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ROLE_HOME, ROLE_LABEL, useAuth } from '../auth/AuthContext'
 import { Container } from './ui'
+import AssistantDrawer from './AssistantDrawer'
 
 const NAV = {
   clerk: [
@@ -19,7 +20,20 @@ const NAV = {
   ],
   auditor: [
     { to: '/auditor', label: 'Audit trail', end: true },
-    { to: '/purchase-orders', label: 'Purchase orders' },
+    { to: '/insights', label: 'Insights', end: true },
+    { to: '/insights/oversight', label: 'Oversight' },
+    { to: '/insights/budgets', label: 'Budgets' },
+    { to: '/insights/ai', label: 'AI & controls' },
+    { to: '/policies', label: 'Policies' },
+  ],
+  admin: [
+    { to: '/insights', label: 'Dashboard', end: true },
+    { to: '/insights/payments', label: 'Payments' },
+    { to: '/insights/budgets', label: 'Budgets' },
+    { to: '/admin/users', label: 'Users' },
+    { to: '/admin/vendors', label: 'Vendors' },
+    { to: '/insights/oversight', label: 'Oversight' },
+    { to: '/insights/ai', label: 'AI & controls' },
     { to: '/policies', label: 'Policies' },
   ],
 }
@@ -78,7 +92,7 @@ export default function Layout() {
         <Container className="h-16 flex items-center justify-between gap-6">
           <Logo to={ROLE_HOME[user?.role] || '/'} />
 
-          <nav className="hidden md:flex items-center gap-8 flex-1 ml-6">
+          <nav className="hidden md:flex items-center gap-5 xl:gap-8 flex-1 ml-6 min-w-0 overflow-x-auto whitespace-nowrap">
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={navLinkCls}>
                 {l.label}
@@ -145,6 +159,7 @@ export default function Layout() {
 
       <main className="flex-1">
         <Outlet />
+        <AssistantDrawer />
       </main>
 
       <footer className="bg-surface-soft mt-section">

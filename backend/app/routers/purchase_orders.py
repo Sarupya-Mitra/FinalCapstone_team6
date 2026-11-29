@@ -12,6 +12,7 @@ from app.db.database import fetch_all_dicts, fetch_one_dict, get_connection_db
 from app.routers.auth import get_current_user, require_role
 from app.schemas.purchase_order import POCreate, PODetail, POStatus, POSummary, POUpdate
 from app.services.procurement import compute_po_lines, money
+from app.services.audit import audit_details
 
 router = APIRouter(prefix="/purchase-orders", tags=["Purchase Orders"])
 
@@ -20,7 +21,8 @@ _SUMMARY_SELECT = """
         po.po_id, po.po_number, po.vendor_id, v.vendor_name,
         po.order_date, po.expected_delivery_date, po.currency,
         po.subtotal, po.tax_amount, po.total_amount, po.status,
-        po.notes, po.created_at, po.updated_at,
+        po.notes, po.created_at, po.updated_at, po.cost_center_id,
+        (SELECT cc.code FROM cost_centers cc WHERE cc.cost_center_id = po.cost_center_id) AS cost_center_code,
         (SELECT COUNT(*) FROM purchase_order_items i WHERE i.po_id = po.po_id)  AS item_count,
         (SELECT COUNT(*) FROM goods_received_notes g WHERE g.po_id = po.po_id)  AS grn_count,
         (SELECT COUNT(*) FROM invoices inv WHERE inv.po_id = po.po_id)          AS invoice_count
@@ -156,21 +158,22 @@ def create_purchase_order(
                 INSERT INTO purchase_orders (
                     po_number, vendor_id, order_date, expected_delivery_date,
                     currency, subtotal, tax_amount, total_amount, notes,
-                    created_by_role, created_by_id
+                    created_by_role, created_by_id, cost_center_id
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING po_id
                 """,
                 (
                     po.po_number, po.vendor_id, po.order_date, po.expected_delivery_date,
                     po.currency, subtotal, tax_amount, subtotal + tax_amount, po.notes,
-                    current_user["role"], current_user["id"],
+                    current_user["role"], current_user["id"], po.cost_center_id,
                 ),
             )
             po_id = cursor.fetchone()[0]
             _insert_items(cursor, po_id, lines)
             result = _load_po(cursor, po_id)
         conn.commit()
+        audit_details(entity_id=po_id, po_number=po.po_number, total=str(subtotal + tax_amount))
         return result
     except UniqueViolation:
         conn.rollback()
@@ -225,12 +228,14 @@ def update_purchase_order(
                 UPDATE purchase_orders
                 SET po_number = %s, vendor_id = %s, order_date = %s,
                     expected_delivery_date = %s, currency = %s, subtotal = %s,
-                    tax_amount = %s, total_amount = %s, notes = %s, updated_at = now()
+                    tax_amount = %s, total_amount = %s, notes = %s, cost_center_id = %s,
+                    updated_at = now()
                 WHERE po_id = %s
                 """,
                 (
                     po.po_number, po.vendor_id, po.order_date, po.expected_delivery_date,
-                    po.currency, subtotal, tax_amount, subtotal + tax_amount, po.notes, po_id,
+                    po.currency, subtotal, tax_amount, subtotal + tax_amount, po.notes,
+                    po.cost_center_id, po_id,
                 ),
             )
             cursor.execute("DELETE FROM purchase_order_items WHERE po_id = %s", (po_id,))

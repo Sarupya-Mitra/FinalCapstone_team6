@@ -7,12 +7,11 @@ the score. Every point is traceable to a check in `factors`.
 """
 from decimal import ROUND_HALF_UP, Decimal
 
+from app.services.settings_store import get_setting
 from agent.tools.rules import (
     CRITICAL_FLAGS,
     FAIL_POINTS,
     REVIEW_TIER,
-    RISK_HIGH_AT,
-    RISK_MEDIUM_AT,
     RULES_VERSION,
     WARNING_FACTOR,
 )
@@ -44,15 +43,16 @@ def calculate_risk_score(checks: list[dict]) -> dict:
     score = min(100, sum(f["points"] for f in factors))
     critical = sorted(flags & CRITICAL_FLAGS)
 
-    if critical or score >= RISK_HIGH_AT:
+    medium_at, high_at = get_setting("risk_medium_at"), get_setting("risk_high_at")
+    if critical or score >= high_at:
         level = "high"
-    elif score >= RISK_MEDIUM_AT:
+    elif score >= medium_at:
         level = "medium"
     else:
         level = "low"
 
     if critical:
-        score = max(score, RISK_HIGH_AT)
+        score = max(score, high_at)
     return {
         "score": score,
         "level": level,

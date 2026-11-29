@@ -10,6 +10,7 @@ from app.schemas.vendor import (
     VendorVerificationUpdate,
 )
 from app.services.procurement import hash_bank_account
+from app.services.audit import audit_details
 
 router = APIRouter(
     prefix="/vendors",
@@ -97,6 +98,7 @@ def create_vendor(
             )
             row = fetch_one_dict(cursor)
             conn.commit()
+            audit_details(entity_id=row["vendor_id"], vendor_name=row["vendor_name"])
             return row
 
     # vendor_name is UNIQUE, so the vendor is already present
@@ -197,6 +199,7 @@ def set_vendor_verification(
                 """,
                 (body.verification_status, body.verification_status, id),
             )
+            audit_details(verification_status=body.verification_status)
             row = fetch_one_dict(cursor)
             if row is None:
                 raise HTTPException(status_code=404, detail="Vendor not found")

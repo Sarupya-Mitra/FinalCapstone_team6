@@ -59,6 +59,7 @@ FAIL_POINTS = {
     "missing_field": 15,
     "anomaly": 15,
     "text_readable": 10,
+    "budget": 15,
 }
 WARNING_FACTOR = Decimal("0.35")
 RISK_MEDIUM_AT = 25

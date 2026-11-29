@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CostCenterSelect from '../../components/CostCenterSelect'
 import { invoicesApi, purchaseOrdersApi } from '../../api/endpoints'
 import { Alert, Button, StatusBadge, TextLink } from '../../components/ui'
 import { formatDate, formatMoney } from '../../lib/format'
@@ -95,6 +96,23 @@ export default function PurchaseOrderPanel({ invoice, editable, onChanged }) {
           </Button>
         </div>
       )}
+      <div className="mt-5 pt-5 border-t border-hairline">
+        <label htmlFor="inv-cc" className="label-upper text-muted">Cost center (budget)</label>
+        <p className="mt-1 mb-2 text-body-sm text-muted">Taken from the purchase order when it has one. The budget check warns if this invoice would overspend it.</p>
+        <CostCenterSelect id="inv-cc" value={invoice.cost_center_id} disabled={!editable || busy}
+          onChange={async (ccId) => {
+            setBusy(true)
+            setError(null)
+            try {
+              await invoicesApi.setCostCenter(invoice.invoice_id, ccId)
+              await onChanged?.()
+            } catch (err) {
+              setError(err.message)
+            } finally {
+              setBusy(false)
+            }
+          }} />
+      </div>
       {!editable && invoice.po_id && (
         <p className="mt-3 text-caption text-muted">
           <StatusBadge status="received" label="Linked" /> The approver sees this purchase order as evidence.

@@ -226,6 +226,35 @@ Clerks can upload a **PDF or a photo/scan** (JPG, PNG, TIFF).
 - **Vision fallback:** `VISION_ENABLED=true` plus a vision model, e.g. `ollama pull qwen2.5vl:3b` and `VISION_MODEL=qwen2.5vl:3b`, or a Foundry vision deployment.
 - **Test scans:** `python sample_data/create_scanned_samples.py` writes them to `sample_data/scans/` (clean scan, tilted phone photo, fax copy, PNG, sideways photo).
 
+### Admin portal
+
+A fourth role, **admin**, runs the portal. Demo login: `admin@example.com` / `Password@123`. **Auditors** get read-only access to the same insight pages.
+
+| Page | What it does |
+|---|---|
+| Dashboard | Approved and pending spend, approvals, escalations, cycle time; spend by month and by vendor; where controls fail; risk mix; payables aging |
+| Payments | Approved invoices are scheduled and paid only to the vendor's **registered** account (AP-POL 5.2), only for verified vendors, and never twice |
+| Budgets | Departments, cost centers and FY budgets (April to March), shown as budget vs actual |
+| Users | Create users of any role, deactivate (takes effect immediately, even for signed-in users), reset passwords. Emails are unique across all roles |
+| Vendors | Read-only vendor list. Clerks maintain vendor details and approvers verify them |
+| Oversight | **Audit log** of every write request and refused attempt (who, what, which record, result), plus escalations and how they were resolved |
+| AI & controls | Runs, latency (p50/p95), tokens, cost and failures per task and model; **extraction accuracy** per field; editable control thresholds |
+
+- **Budget check:** invoices are charged to a cost center, inherited from their PO or chosen by the clerk. A new `budget` check warns when an invoice would take its cost center past `budget_warning_pct` or over budget.
+- **Extraction feedback:** when a clerk submits an invoice, what the AI extracted is compared with what the clerk submitted, field by field. This powers the accuracy figures.
+- **Editable settings:** risk levels, PO price and quantity tolerances, the budget warning level and the minimum escalation note live in `system_settings`. Admins edit them in the portal, with bounds checked. The controls read them at run time and fall back to the code defaults.
+- **Audit log:** `app/services/audit.py` records every write request through one middleware. Endpoints can add details, and passwords and bank numbers are never logged.
+
+### Finance assistant
+
+The **Ask the assistant** button on every page answers questions such as "Which high-risk invoices are waiting for my approval?", "Why is BRI-301 flagged?" or "How much have we spent with Bright Office Supplies?".
+
+- **Fixed lookups only:** the model never writes SQL. It can only call a fixed set of read-only, parameterised lookups.
+- **Scoped to the user:** a clerk only sees their own invoices.
+- **Grounded answers:** invoice numbers in a question are looked up before the model answers, so it can't make up a reason.
+- **Read-only:** requests to approve, pay or edit get a read-only reply that points to the right page, without calling the model.
+- **Sources:** every answer lists the lookups it used.
+
 ## Required SQL demonstrations
 
 ```bash

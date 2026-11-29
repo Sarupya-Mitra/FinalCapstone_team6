@@ -9,6 +9,7 @@ const DEMO_ACCOUNTS = [
   { role: 'Clerk', email: 'anita.clerk@example.com' },
   { role: 'Approver', email: 'rahul.approver@example.com' },
   { role: 'Auditor', email: 'meera.auditor@example.com' },
+  { role: 'Admin', email: 'admin@example.com' },
 ]
 const DEMO_PASSWORD = 'Password@123'
 

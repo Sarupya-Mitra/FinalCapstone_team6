@@ -148,6 +148,17 @@ def apply_po_reference(cursor, invoice_id: int, po_reference: str | None) -> int
         """
         UPDATE invoices i
         SET po_reference = COALESCE(%s, i.po_reference),
+            cost_center_id = COALESCE(
+                i.cost_center_id,
+                (
+                    SELECT p.cost_center_id
+                    FROM purchase_orders p
+                    WHERE upper(regexp_replace(p.po_number, '[^A-Za-z0-9]', '', 'g')) = %s
+                      AND p.vendor_id = i.vendor_id
+                      AND p.status <> 'cancelled'
+                    LIMIT 1
+                )
+            ),
             po_id = COALESCE(
                 i.po_id,
                 (
@@ -162,7 +173,7 @@ def apply_po_reference(cursor, invoice_id: int, po_reference: str | None) -> int
         WHERE i.invoice_id = %s
         RETURNING i.po_id
         """,
-        (reference, normalize_po_number(reference), invoice_id),
+        (reference, normalize_po_number(reference), normalize_po_number(reference), invoice_id),
     )
     row = cursor.fetchone()
     return row[0] if row else None

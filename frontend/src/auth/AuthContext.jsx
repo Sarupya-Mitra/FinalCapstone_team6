@@ -8,12 +8,14 @@ export const ROLE_HOME = {
   clerk: '/clerk',
   approver: '/approver',
   auditor: '/auditor',
+  admin: '/insights',
 }
 
 export const ROLE_LABEL = {
   clerk: 'Clerk',
   approver: 'Approver',
   auditor: 'Auditor',
+  admin: 'Admin',
 }
 
 export function AuthProvider({ children }) {

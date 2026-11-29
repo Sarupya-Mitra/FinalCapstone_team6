@@ -92,6 +92,7 @@ export const CHECK_LABELS = {
   anomaly: 'Unusual amount or pattern',
   authenticity: 'Document authenticity',
   policy: 'Procurement policy',
+  budget: 'Budget',
 }
 
 export const REVIEW_TIER_LABELS = {

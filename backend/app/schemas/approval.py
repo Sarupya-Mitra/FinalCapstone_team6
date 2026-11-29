@@ -27,6 +27,8 @@ CheckType = Literal[
     "authenticity",
     # policy rules / policy review (Phase 3)
     "policy",
+    # budget (Phase 6)
+    "budget",
 ]
 
 

@@ -117,3 +117,11 @@ def make_pdf(pages=1, text="Invoice INV-001\nTotal: 100.00"):
 @pytest.fixture
 def pdf_bytes():
     return make_pdf()
+
+
+@pytest.fixture(autouse=True)
+def _default_settings(monkeypatch):
+    """Admin-editable settings come from the DB in the app; tests use defaults."""
+    from app.services import settings_store
+
+    monkeypatch.setattr(settings_store, "all_settings", lambda: {})

@@ -84,7 +84,7 @@ def load_invoice_context(cursor, invoice_id: int, with_document: bool = True) ->
         """
         SELECT invoice_id, vendor_id, invoice_number, invoice_date, due_date, currency,
                subtotal, tax_amount, total_amount, status, duplicate_of_invoice_id,
-               po_id, po_reference, created_at, source_type
+               po_id, po_reference, created_at, source_type, cost_center_id
         FROM invoices
         WHERE invoice_id = %s
         """,

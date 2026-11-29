@@ -14,6 +14,7 @@ from app.db.database import fetch_all_dicts, fetch_one_dict, get_connection_db
 from app.routers.auth import get_current_user, require_role
 from app.schemas.purchase_order import GRNCreate, GRNDetail, GRNListItem
 from app.services.procurement import refresh_po_status
+from app.services.audit import audit_details
 
 router = APIRouter(prefix="/grns", tags=["Goods Received Notes"])
 
@@ -153,6 +154,7 @@ def create_grn(grn: GRNCreate, current_user: dict = Depends(require_role("clerk"
                  current_user["role"], current_user["id"]),
             )
             grn_id = cursor.fetchone()[0]
+            audit_details(entity_id=grn_id, grn_number=grn.grn_number, po_id=grn.po_id)
             for item in grn.items:
                 cursor.execute(
                     """

@@ -24,6 +24,7 @@ class POCreate(BaseModel):
     currency: str = Field(default="INR", min_length=3, max_length=3)
     tax_amount: Decimal = Field(default=Decimal("0"), ge=0, max_digits=14, decimal_places=2)
     notes: str | None = Field(default=None, max_length=2000)
+    cost_center_id: int | None = None
     items: list[POItemIn] = Field(min_length=1, max_length=200)
 
     @field_validator("po_number")
@@ -79,6 +80,8 @@ class POSummary(BaseModel):
     item_count: int
     grn_count: int
     invoice_count: int
+    cost_center_id: int | None = None
+    cost_center_code: str | None = None
     created_at: datetime
     updated_at: datetime
 

@@ -10,6 +10,8 @@ UPLOAD_DIR = (
 )
 
 from app.db.database import fetch_one_dict, get_connection_db
+from app.services.audit import audit_details
+from app.services.settings_store import get_setting
 from agent.graph import invoice_agent_trace
 from app.routers.auth import require_role
 from app.services.pdf_storage import load_invoice_pdf_for_viewing, inline_pdf_response
@@ -30,7 +32,7 @@ router = APIRouter(
 # =========================================================
 
 # Escalated invoices need a justification at least this long
-MIN_ESCALATION_NOTE = 30
+MIN_ESCALATION_NOTE = 30  # default; admins can change min_escalation_note
 
 
 def load_escalation(cursor, invoice_id: int) -> dict | None:
@@ -602,14 +604,17 @@ def decide_invoice(
 
             open_escalation = cursor.fetchone()
 
-            if open_escalation and len(note) < MIN_ESCALATION_NOTE:
+            min_note = get_setting("min_escalation_note")
+            if open_escalation and len(note) < min_note:
                 raise HTTPException(
                     status_code=422,
                     detail=(
                         "This invoice is under escalated review. Explain in at least "
-                        f"{MIN_ESCALATION_NOTE} characters how you checked each failed control."
+                        f"{min_note} characters how you checked each failed control."
                     )
                 )
+
+            audit_details(decision=decision, escalated=bool(open_escalation))
 
             # -----------------------------------------
             # STEP 5: Insert approval record

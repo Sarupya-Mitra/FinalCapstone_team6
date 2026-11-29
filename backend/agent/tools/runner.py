@@ -20,6 +20,7 @@ from agent.tools.duplicates import check_duplicates
 from agent.tools.history import detect_anomalies, get_vendor_history
 from agent.tools.matching import match_purchase_order, three_way_match
 from agent.tools.policy import check_policy_rules
+from agent.tools.budget import check_budget
 from agent.tools.risk import calculate_risk_score
 from agent.tools.vendor import verify_vendor
 
@@ -66,6 +67,7 @@ def compliance_controls(cursor, ctx: dict) -> list[dict]:
         _run("match_purchase_order", "po_match", lambda: match_purchase_order(ctx)),
         _run("three_way_match", "three_way_match", lambda: three_way_match(ctx)),
         _run("check_policy_rules", "policy", lambda: check_policy_rules(cursor, ctx)),
+        _run("check_budget", "budget", lambda: check_budget(cursor, ctx)),
     ]
     return [c.as_dict() for c in checks]
 

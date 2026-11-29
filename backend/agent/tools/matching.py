@@ -5,7 +5,7 @@ PO matching (invoice vs purchase order) and three-way matching
 from decimal import Decimal
 
 from agent.tools.common import Check, Findings, dec, fmt, fmt_qty, match_items, normalize_number, pct_change
-from agent.tools.rules import PO_PRICE_TOLERANCE_PCT, PO_QTY_TOLERANCE_PCT
+from app.services.settings_store import get_setting
 
 
 def _within(value: Decimal, limit: Decimal, tolerance_pct: Decimal) -> bool:
@@ -59,6 +59,8 @@ def match_purchase_order(ctx: dict) -> Check:
         f.add("warning", f"The invoice quotes {reference} but is linked to {po['po_number']}.")
 
     pairs, extra_lines, _ = match_items(items, po["lines"])
+    price_tolerance = Decimal(str(get_setting("po_price_tolerance_pct")))
+    qty_tolerance = Decimal(str(get_setting("po_qty_tolerance_pct")))
     billed_before = _billed_before(po)
 
     for line in extra_lines:
@@ -79,12 +81,12 @@ def match_purchase_order(ctx: dict) -> Check:
             "price_change_pct": str(change) if change is not None else None,
         })
 
-        if not _within(price, po_price, PO_PRICE_TOLERANCE_PCT):
+        if not _within(price, po_price, price_tolerance):
             f.add(
                 "fail",
                 f"'{inv_line['item_name']}' billed at {fmt(price)} vs PO price {fmt(po_price)} (+{change}%).",
             )
-        if not _within(already + qty, ordered, PO_QTY_TOLERANCE_PCT):
+        if not _within(already + qty, ordered, qty_tolerance):
             extra = f" (plus {fmt_qty(already)} on earlier invoices)" if already else ""
             f.add(
                 "fail",
@@ -93,7 +95,7 @@ def match_purchase_order(ctx: dict) -> Check:
 
     return f.to_check(
         f"All {len(pairs)} line(s) match PO {po['po_number']} on item, quantity and price "
-        f"(price tolerance {PO_PRICE_TOLERANCE_PCT}%)."
+        f"(price tolerance {price_tolerance}%)."
     )
 
 
@@ -114,6 +116,7 @@ def three_way_match(ctx: dict) -> Check:
         f.add("fail", f"No goods have been received against PO {po['po_number']} yet.")
         return f.to_check("")
 
+    qty_tolerance = Decimal(str(get_setting("po_qty_tolerance_pct")))
     pairs, _, _ = match_items(items, po["lines"])
     billed_before = _billed_before(po)
     for inv_line, po_line, _ in pairs:
@@ -126,7 +129,7 @@ def three_way_match(ctx: dict) -> Check:
             "item": inv_line["item_name"], "billed": str(qty), "billed_before": str(already),
             "received": str(received), "rejected": str(rejected), "accepted": str(accepted),
         })
-        if not _within(already + qty, accepted, PO_QTY_TOLERANCE_PCT):
+        if not _within(already + qty, accepted, qty_tolerance):
             detail = f"{fmt_qty(received)} received"
             if rejected:
                 detail += f", {fmt_qty(rejected)} rejected"

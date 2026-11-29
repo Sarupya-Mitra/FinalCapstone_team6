@@ -16,6 +16,7 @@ import models  # noqa: F401  (registers tables on Base.metadata)
 from migrate import apply_migrations
 from sample_data.seed_procurement import seed_procurement
 from sample_data.seed_policies import seed_policies
+from sample_data.seed_admin import seed_admin
 from database import DB_NAME, Base, SessionLocal, check_connection, create_database_if_missing, engine
 from models import (
     Approver,
@@ -259,6 +260,8 @@ def main() -> None:
     # SQL and also fills databases that already had the base sample data.
     print("Seeding procurement data...")
     seed_procurement()
+    print("Seeding admin portal data...")
+    seed_admin()
     print("Seeding procurement policies (RAG)...")
     try:
         seed_policies()
@@ -282,6 +285,7 @@ def seed_base_data() -> None:
     print("  clerks:    anita.clerk@example.com, vikram.clerk@example.com")
     print("  approvers: rahul.approver@example.com, priya.approver@example.com")
     print("  auditors:  meera.auditor@example.com")
+    print("  admin:     admin@example.com")
 
 
 if __name__ == "__main__":

@@ -52,6 +52,8 @@ export const invoicesApi = {
   submit: (id) => request(`/invoices/${id}/submit`, { method: 'POST' }),
   pdf: (id) => requestBlob(`/invoices/${id}/pdf`),
   // po_id = null unlinks
+  setCostCenter: (id, costCenterId) =>
+    request(`/invoices/${id}/cost-center`, { method: 'PUT', body: { cost_center_id: costCenterId } }),
   linkPurchaseOrder: (id, poId) =>
     request(`/invoices/${id}/purchase-order`, { method: 'PUT', body: { po_id: poId } }),
 }
@@ -90,4 +92,47 @@ export const auditorApi = {
   get: (id) => request(`/auditor/invoices/${id}`),
   pdf: (id) => requestBlob(`/auditor/invoices/${id}/pdf`),
   agentTrace: (id) => request(`/auditor/invoices/${id}/agent-trace`),
+}
+
+export const adminApi = {
+  users: (role) => request('/admin/users', { query: { role } }),
+  createUser: (data) => request('/admin/users', { method: 'POST', body: data }),
+  updateUser: (role, id, data) => request(`/admin/users/${role}/${id}`, { method: 'PUT', body: data }),
+  resetPassword: (role, id, newPassword) =>
+    request(`/admin/users/${role}/${id}/reset-password`, { method: 'POST', body: { new_password: newPassword } }),
+  departments: () => request('/admin/departments'),
+  saveDepartment: (data, id) =>
+    request(id ? `/admin/departments/${id}` : '/admin/departments', { method: id ? 'PUT' : 'POST', body: data }),
+  costCenters: () => request('/admin/cost-centers'),
+  saveCostCenter: (data, id) =>
+    request(id ? `/admin/cost-centers/${id}` : '/admin/cost-centers', { method: id ? 'PUT' : 'POST', body: data }),
+  budgets: (fiscalYear) => request('/admin/budgets', { query: { fiscal_year: fiscalYear } }),
+  setBudget: (data) => request('/admin/budgets', { method: 'PUT', body: data }),
+  payables: () => request('/admin/payables'),
+  payments: (status) => request('/admin/payments', { query: { status } }),
+  schedulePayment: (data) => request('/admin/payments', { method: 'POST', body: data }),
+  markPaid: (id, data) => request(`/admin/payments/${id}/mark-paid`, { method: 'POST', body: data }),
+  cancelPayment: (id) => request(`/admin/payments/${id}/cancel`, { method: 'POST' }),
+  settings: () => request('/admin/settings'),
+  updateSetting: (key, value) => request(`/admin/settings/${key}`, { method: 'PUT', body: { value } }),
+  escalations: (status) => request('/admin/escalations', { query: { status } }),
+  auditLog: (query) => request('/admin/audit-log', { query }),
+}
+
+export const analyticsApi = {
+  overview: () => request('/admin/analytics/overview'),
+  spendByVendor: (currency) => request('/admin/analytics/spend-by-vendor', { query: { currency } }),
+  spendByMonth: (currency, months = 12) => request('/admin/analytics/spend-by-month', { query: { currency, months } }),
+  exceptions: () => request('/admin/analytics/exceptions'),
+  risk: () => request('/admin/analytics/risk'),
+  aging: () => request('/admin/analytics/aging'),
+  ai: (days = 30) => request('/admin/analytics/ai', { query: { days } }),
+  extractionAccuracy: () => request('/admin/analytics/extraction-accuracy'),
+}
+
+export const assistantApi = {
+  chat: (message, conversationId) =>
+    request('/assistant/chat', { method: 'POST', body: { message, conversation_id: conversationId || null } }),
+  conversations: () => request('/assistant/conversations'),
+  conversation: (id) => request(`/assistant/conversations/${id}`),
 }

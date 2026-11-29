@@ -58,7 +58,7 @@ def test_login_falls_through_to_auditors_table(fake_db):
 
 
 def test_login_unknown_email_returns_401(fake_db):
-    conn = fake_db(MODULE, results=[None, None, None])
+    conn = fake_db(MODULE, results=[None, None, None, None])
 
     with pytest.raises(HTTPException) as exc:
         login(LoginForm("nobody@example.com", PASSWORD))
@@ -88,7 +88,7 @@ def test_login_inactive_user_returns_403(fake_db):
 # ---------------------------------------------------------------- get_current_user
 
 def test_get_current_user_returns_profile_for_valid_token(fake_db):
-    conn = fake_db(MODULE, results=[(3, "Anita Sharma", "anita.clerk@example.com")])
+    conn = fake_db(MODULE, results=[(3, "Anita Sharma", "anita.clerk@example.com", True)])
 
     user = get_current_user(create_access_token(3, "clerk"))
 
@@ -100,10 +100,10 @@ def test_get_current_user_returns_profile_for_valid_token(fake_db):
 
 @pytest.mark.parametrize(
     "role, table",
-    [("approver", "approvers"), ("auditor", "auditors")],
+    [("approver", "approvers"), ("auditor", "auditors"), ("admin", "admins")],
 )
 def test_get_current_user_queries_table_for_role(fake_db, role, table):
-    conn = fake_db(MODULE, results=[(5, "Name", "x@example.com")])
+    conn = fake_db(MODULE, results=[(5, "Name", "x@example.com", True)])
 
     user = get_current_user(create_access_token(5, role))
 
@@ -133,7 +133,7 @@ def test_get_current_user_rejects_expired_token(fake_db):
 def test_get_current_user_rejects_unknown_role(fake_db):
     conn = fake_db(MODULE)
     with pytest.raises(HTTPException) as exc:
-        get_current_user(create_access_token(1, "admin"))
+        get_current_user(create_access_token(1, "superuser"))
     assert exc.value.status_code == 401
     assert conn.executed == []  # rejected before touching the DB
 
@@ -172,3 +172,28 @@ def test_require_role_blocks_other_roles(role):
     with pytest.raises(HTTPException) as exc:
         checker(current_user={"id": 1, "role": role})
     assert exc.value.status_code == 403
+
+
+def test_login_falls_through_to_admins_table(fake_db):
+    fake_db(MODULE, results=[None, None, None, _user_row(user_id=2)])
+
+    response = login(LoginForm("admin@example.com", PASSWORD))
+
+    payload = jwt.decode(response["access_token"], settings.JWT_SECRET_KEY, algorithms=["HS256"])
+    assert payload["role"] == "admin" and payload["sub"] == "2"
+
+
+def test_deactivated_user_is_locked_out_immediately(fake_db):
+    fake_db(MODULE, results=[(3, "Anita Sharma", "anita.clerk@example.com", False)])
+    with pytest.raises(HTTPException) as exc:
+        get_current_user(create_access_token(3, "clerk"))
+    assert exc.value.status_code == 401
+
+
+def test_require_roles_allows_any_listed_role():
+    from app.routers.auth import require_roles
+
+    checker = require_roles("auditor", "admin")
+    assert checker(current_user={"id": 1, "role": "admin"})["role"] == "admin"
+    with pytest.raises(HTTPException):
+        checker(current_user={"id": 1, "role": "clerk"})
