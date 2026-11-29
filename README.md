@@ -40,6 +40,8 @@ pip install -r requirements.txt
 copy .env.example .env          # Windows  (cp on macOS/Linux)
 #    Edit .env and set DB_PASSWORD to your local postgres password.
 #    The team's default local setup uses: DB_NAME=invoice_processing, DB_PASSWORD=Admin@123
+#    backend/.env is the ONLY env file for the backend: it also holds the AI agent's
+#    OPENROUTER_API_KEY / OPENROUTER_MODEL settings (there is no backend/agent/.env).
 
 # 5. Create the database and tables, and insert the sample data
 python init_db.py
