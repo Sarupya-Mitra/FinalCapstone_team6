@@ -31,7 +31,25 @@ def parse_pdf_date(value: str | None) -> datetime | None:
     return moment.replace(tzinfo=timezone(offset))
 
 
+def check_image_authenticity(ctx: dict, image: bytes) -> Check:
+    """Photo/scan uploads: the PDF is our own conversion, so check the image."""
+    from app.services.document_reader import image_metadata
+
+    f = Findings("authenticity")
+    meta = image_metadata(image)
+    f.evidence = {"uploaded_as": "image", **meta, "text_read_by": ctx.get("text_source")}
+    software = (meta.get("software") or "").lower()
+    editor = next((t for t in EDITING_TOOLS if t in software), None)
+    if editor:
+        f.add("warning", f"The image was saved by an editing tool ({meta['software']}).")
+    if not meta:
+        f.add("warning", "The uploaded image could not be inspected.")
+    return f.to_check("Uploaded as an image; no signs of editing in its metadata.")
+
+
 def check_authenticity(ctx: dict) -> Check:
+    if ctx.get("original_image"):
+        return check_image_authenticity(ctx, ctx["original_image"])
     f = Findings("authenticity")
     pdf_bytes = ctx.get("pdf_bytes")
     if not pdf_bytes:
@@ -82,7 +100,8 @@ def check_authenticity(ctx: dict) -> Check:
         f.add("fail", "The PDF contains JavaScript, which an invoice never needs.")
     if embedded:
         f.add("warning", f"The PDF has {embedded} embedded file(s).")
-    if not has_text:
-        f.add("warning", "The PDF has no text layer (scanned or image-only); figures could not be cross-checked.")
+    f.evidence["text_read_by"] = ctx.get("text_source")
+    if not has_text and ctx.get("text_source") not in ("ocr", "vision", "mixed"):
+        f.add("warning", "The PDF has no text layer and could not be read; figures could not be cross-checked.")
 
     return f.to_check("No signs of editing found in the PDF's metadata and structure.")

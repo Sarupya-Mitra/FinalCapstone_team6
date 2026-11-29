@@ -7,6 +7,9 @@ import { formatBytes } from '../../lib/format'
 
 const MAX_BYTES = 10 * 1024 * 1024 // matches MAX_FILE_SIZE in backend/app/core/config.py
 
+// PDFs, plus photos/scans that the backend converts and reads with OCR
+const ACCEPTED = /\.(pdf|jpe?g|png|tiff?)$/i
+
 export default function UploadInvoicePage() {
   const navigate = useNavigate()
   const { vendors, loading: vendorsLoading, error: vendorsError } = useVendors()
@@ -25,7 +28,7 @@ export default function UploadInvoicePage() {
     setError(null)
     if (!f) return
     const errs = {}
-    if (!f.name.toLowerCase().endsWith('.pdf')) errs.file = 'Only PDF files are allowed.'
+    if (!ACCEPTED.test(f.name)) errs.file = 'Upload a PDF or a photo/scan (JPG, PNG or TIFF).'
     else if (f.size > MAX_BYTES) errs.file = `File is ${formatBytes(f.size)}; the limit is 10 MB.`
     else if (f.size === 0) errs.file = 'The file is empty.'
     setFieldErrors((e) => ({ ...e, file: errs.file }))
@@ -36,7 +39,7 @@ export default function UploadInvoicePage() {
     e.preventDefault()
     const errs = {}
     if (!vendorId) errs.vendor = 'Choose the vendor that issued this invoice.'
-    if (!file) errs.file = fieldErrors.file || 'Choose a PDF file.'
+    if (!file) errs.file = fieldErrors.file || 'Choose a PDF or an image of the invoice.'
     setFieldErrors(errs)
     if (Object.keys(errs).length) return
 
@@ -68,7 +71,7 @@ export default function UploadInvoicePage() {
   return (
     <>
       <Hero eyebrow="Clerk · New invoice" title="Upload an invoice">
-        PDF only, up to 10 MB. The file is compressed and stored, then AI reads the invoice fields and line items.
+        A PDF, or a photo or scan (JPG, PNG, TIFF), up to 10 MB. Scans and photos are read with OCR. The file is compressed and stored, then AI reads the invoice fields and line items.
       </Hero>
 
       <Container>
@@ -152,7 +155,7 @@ export default function UploadInvoicePage() {
                   <input
                     ref={inputRef}
                     type="file"
-                    accept="application/pdf,.pdf"
+                    accept="application/pdf,.pdf,image/jpeg,image/png,image/tiff,.jpg,.jpeg,.png,.tif,.tiff"
                     className="hidden"
                     onChange={(e) => {
                       pickFile(e.target.files?.[0])
@@ -169,7 +172,7 @@ export default function UploadInvoicePage() {
                       <svg viewBox="0 0 24 24" className="size-10 mx-auto text-muted" fill="none" stroke="currentColor" strokeWidth="1.4">
                         <path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" />
                       </svg>
-                      <p className="mt-4 text-title-sm">Drop a PDF here or click to browse</p>
+                      <p className="mt-4 text-title-sm">Drop a PDF or a photo here, or click to browse</p>
                       <p className="mt-1 text-body-sm text-muted">One file at a time, up to 10 MB</p>
                     </div>
                   )}
@@ -207,7 +210,7 @@ export default function UploadInvoicePage() {
               <ol className="space-y-5">
                 {[
                   ['Upload', 'The PDF is checked, compressed and stored.', 'upload'],
-                  ['AI extraction', 'Invoice fields and line items are read from the PDF.', 'extract'],
+                  ['AI extraction', 'Text is read (OCR for scans and photos), then the AI fills in the fields and line items.', 'extract'],
                   ['Your review', 'You check the extracted data and correct mistakes.'],
                   ['Submit', 'Automated checks run and the invoice goes to an approver.'],
                 ].map(([t, d, key], i) => (

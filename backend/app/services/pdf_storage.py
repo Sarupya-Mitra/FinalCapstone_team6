@@ -66,7 +66,8 @@ def _open_pdf(raw: bytes) -> fitz.Document:
     return doc
 
 
-def compress_pdf(raw: bytes, max_bytes: int = MAX_STORED_PDF_BYTES) -> CompressedPdf:
+def compress_pdf(raw: bytes, max_bytes: int = MAX_STORED_PDF_BYTES,
+                 source_sha256: str | None = None) -> CompressedPdf:
     """Return the smallest PyMuPDF rewrite of `raw` that fits in `max_bytes`.
 
     Raises HTTP 400 for unreadable PDFs and HTTP 413 if even the most
@@ -103,7 +104,9 @@ def compress_pdf(raw: bytes, max_bytes: int = MAX_STORED_PDF_BYTES) -> Compresse
         data=best,
         original_size=len(raw),
         page_count=page_count,
-        sha256=hashlib.sha256(raw).hexdigest(),
+        # For images converted to PDF, the hash of the uploaded image itself,
+        # so re-uploading the same photo is detected as a duplicate.
+        sha256=source_sha256 or hashlib.sha256(raw).hexdigest(),
     )
 
 
@@ -174,7 +177,8 @@ def load_invoice_pdf_for_viewing(cursor, invoice_id: int) -> tuple[bytes, str] |
     original = cursor.fetchone()
     if original:
         data = _read_upload(original[0])
-        if data is not None:
+        # Image uploads keep the photo as the original; view the PDF copy
+        if data is not None and data.startswith(b"%PDF-"):
             return data, filename
 
     data = load_pdf(cursor, invoice_id)

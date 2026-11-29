@@ -4,6 +4,8 @@ queries, so every tool works from the same snapshot inside the caller's
 transaction.
 """
 from app.db.database import fetch_all_dicts, fetch_one_dict
+from app.core.config import BASE_DIR, UPLOAD_DIR
+from app.services.document_reader import MIN_PAGE_CHARS, useful_chars
 from app.services.pdf_storage import load_invoice_pdf_for_viewing
 from agent.tools.documents import extract_text, parse_document_facts
 
@@ -82,7 +84,7 @@ def load_invoice_context(cursor, invoice_id: int, with_document: bool = True) ->
         """
         SELECT invoice_id, vendor_id, invoice_number, invoice_date, due_date, currency,
                subtotal, tax_amount, total_amount, status, duplicate_of_invoice_id,
-               po_id, po_reference, created_at
+               po_id, po_reference, created_at, source_type
         FROM invoices
         WHERE invoice_id = %s
         """,
@@ -120,12 +122,26 @@ def load_invoice_context(cursor, invoice_id: int, with_document: bool = True) ->
         po["grns"] = get_goods_received(cursor, po["po_id"])
         po["previously_billed"] = get_previously_billed(cursor, po["po_id"], invoice_id)
 
-    pdf_bytes, text = None, ""
+    pdf_bytes, text, text_source, original_image = None, "", "none", None
     if with_document:
         loaded = load_invoice_pdf_for_viewing(cursor, invoice_id)
         if loaded:
             pdf_bytes = loaded[0]
             text = extract_text(pdf_bytes)
+            text_source = "text_layer" if text.strip() else "none"
+        if useful_chars(text) < MIN_PAGE_CHARS:
+            # Scans and photos have no text layer: use the text read by OCR /
+            # the vision model at extraction, so vendor checks still see the
+            # bank account, tax ID and email printed on the document.
+            cursor.execute(
+                "SELECT content, text_source FROM invoice_document_text WHERE invoice_id = %s",
+                (invoice_id,),
+            )
+            row = cursor.fetchone()
+            if row and row[0]:
+                text, text_source = row[0], row[1]
+        if invoice.get("source_type") == "image":
+            original_image = load_original_upload(cursor, invoice_id)
 
     return {
         "invoice": invoice,
@@ -133,6 +149,23 @@ def load_invoice_context(cursor, invoice_id: int, with_document: bool = True) ->
         "vendor": vendor,
         "po": po,
         "pdf_bytes": pdf_bytes,
+        "original_image": original_image,
         "text": text,
+        "text_source": text_source,
         "facts": parse_document_facts(text),
     }
+
+
+def load_original_upload(cursor, invoice_id: int) -> bytes | None:
+    """The uploaded file as received (for images: the photo itself)."""
+    cursor.execute(
+        "SELECT original_file_location FROM invoice_original_files WHERE invoice_id = %s",
+        (invoice_id,),
+    )
+    row = cursor.fetchone()
+    if not row:
+        return None
+    path = (BASE_DIR / row[0]).resolve()
+    if not path.is_relative_to(UPLOAD_DIR.resolve()) or not path.is_file():
+        return None
+    return path.read_bytes()

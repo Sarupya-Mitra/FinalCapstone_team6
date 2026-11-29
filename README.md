@@ -211,6 +211,21 @@ It writes a short briefing for the approver. The briefing is cleaned up before u
 
 **Speed:** with the local `llama3.2:3b`, a submission takes about 60-90 s, and briefings are useful but imperfect. A Foundry model is much faster and more accurate.
 
+### Scanned invoices and photos (OCR)
+
+Clerks can upload a **PDF or a photo/scan** (JPG, PNG, TIFF).
+
+- **Images** are rotated upright from their EXIF tag, downscaled to about 200 dpi A4 and converted to PDF. Storage, viewing and extraction then work the same as for PDFs. The original image is kept for audit, and re-uploading the same photo is detected as a duplicate.
+- **Reading order** (`app/services/document_reader.py`), page by page:
+  1. the PDF text layer
+  2. **Tesseract OCR** at 300 dpi, with word confidence; a low-confidence page is retried on a de-speckled image
+  3. optionally a **vision model**, for pages whose OCR confidence is below `OCR_MIN_CONFIDENCE`
+- **Stored text:** the text that was read, and how, is stored in `invoice_document_text`. The verification controls use it, so the bank account, tax ID and email checks also work on scans.
+- **Photo authenticity:** for photos, the check inspects the image's EXIF data for editing software.
+- **Install:** Tesseract (Windows: the UB Mannheim installer) must be on `PATH`, or set `TESSERACT_CMD`. Add languages with `OCR_LANGUAGES=eng+hin`.
+- **Vision fallback:** `VISION_ENABLED=true` plus a vision model, e.g. `ollama pull qwen2.5vl:3b` and `VISION_MODEL=qwen2.5vl:3b`, or a Foundry vision deployment.
+- **Test scans:** `python sample_data/create_scanned_samples.py` writes them to `sample_data/scans/` (clean scan, tilted phone photo, fax copy, PNG, sideways photo).
+
 ## Required SQL demonstrations
 
 ```bash

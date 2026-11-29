@@ -1,0 +1,47 @@
+[
+  {
+    "file": "s01_clean_scan_abc.pdf",
+    "kind": "image-only PDF, 200 dpi",
+    "invoice_number": "ABC-201",
+    "total": "3500.00",
+    "po_number": "PO-2026-0101",
+    "bank_account_digits": null,
+    "source_pdf": "p01_po_match_ok_abc.pdf"
+  },
+  {
+    "file": "s02_phone_photo_bright.jpg",
+    "kind": "phone photo: 2.2 deg tilt, shading, noise, JPEG q60",
+    "invoice_number": "BRI-301",
+    "total": "14730.00",
+    "po_number": "PO-2026-0102",
+    "bank_account_digits": null,
+    "source_pdf": "p02_price_mismatch_bright.pdf"
+  },
+  {
+    "file": "s03_fax_copy_bright.pdf",
+    "kind": "fax quality: 90 dpi, binarised, specks",
+    "invoice_number": "BRI-302",
+    "total": "14160.00",
+    "po_number": null,
+    "bank_account_digits": null,
+    "source_pdf": "p06_no_po_bright.pdf"
+  },
+  {
+    "file": "s04_bank_mismatch_nimbus.png",
+    "kind": "PNG screenshot/scan, 200 dpi",
+    "invoice_number": "NCS-4001",
+    "total": "9440.00",
+    "po_number": "PO-2026-0108",
+    "bank_account_digits": "998877665544",
+    "source_pdf": "p08_bank_mismatch_nimbus.pdf"
+  },
+  {
+    "file": "s05_sideways_photo_greenleaf.jpg",
+    "kind": "photo stored sideways, EXIF orientation 6",
+    "invoice_number": "GLC-701",
+    "total": "21000.00",
+    "po_number": "PO-2026-0109",
+    "bank_account_digits": null,
+    "source_pdf": "p09_unverified_vendor_greenleaf.pdf"
+  }
+]

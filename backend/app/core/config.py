@@ -17,7 +17,8 @@ UPLOAD_DIR = BASE_DIR / "uploads" / "invoices"
 # Max upload size = 10MB
 MAX_FILE_SIZE = 10 * 1024 * 1024
 # Only .pdf allowed
-ALLOWED_EXTENSIONS = {".pdf"}
+# PDFs, plus photos/scans that are converted to PDF on upload (Phase 5)
+ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff"}
 
 
 class Settings(BaseSettings):
@@ -61,6 +62,17 @@ class Settings(BaseSettings):
     # and numbers. Turn on with a stronger model (Foundry, 8B+ local).
     # The binding policy rules (policy_rules) always run, either way.
     AI_POLICY_REVIEW_ENABLED: bool = False
+
+    # Reading scanned invoices (Phase 5): PDF text layer first, then
+    # Tesseract OCR, then (optional) a vision model for poor scans.
+    OCR_ENABLED: bool = True
+    TESSERACT_CMD: str = ""            # empty = `tesseract` on PATH
+    OCR_LANGUAGES: str = "eng"         # e.g. "eng+hin"
+    OCR_DPI: int = 300
+    OCR_MIN_CONFIDENCE: float = 60     # mean word confidence (0-100) to trust OCR
+    VISION_ENABLED: bool = False       # needs a vision-capable model
+    VISION_MODEL: str = ""             # e.g. qwen2.5vl:3b on Ollama; empty = the AI model
+    VISION_MAX_PAGES: int = 3
 
     # Review graph (Phase 4): the LLM orchestrator that picks read-only
     # investigations and writes the approver briefing. Mandatory controls run

@@ -5,6 +5,7 @@ import uuid
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 import fitz
 import time,json
+import hashlib
 from decimal import Decimal
 from psycopg2 import IntegrityError
 from psycopg2.errors import UniqueViolation
@@ -15,6 +16,9 @@ from app.schemas.invoice import (InvoiceResponse,InvoiceSubmit,InvoiceExtraction
 from app.db.database import get_connection_db
 from app.schemas.purchase_order import InvoicePOLink
 from app.services.procurement import apply_po_reference
+from app.services.document_reader import (DocumentReadError, IMAGE_EXTENSIONS,
+                                          image_to_pdf, is_image, read_document)
+from agent.vision import vision_reader
 from app.routers.auth import require_role
 from app.core.config import UPLOAD_DIR,MAX_FILE_SIZE,ALLOWED_EXTENSIONS,BASE_DIR
 from app.services.pdf_storage import (compress_pdf, upload_pdf, load_pdf,
@@ -190,7 +194,7 @@ def view_invoice_pdf(
     return inline_pdf_response(*result)
 
 # Following two functions is to store the original pdf
-def save_original_pdf(raw: bytes) -> tuple[str, Path]:
+def save_original_pdf(raw: bytes, extension: str = ".pdf") -> tuple[str, Path]:
     """
     Save the original PDF using a UUID filename.
 
@@ -198,7 +202,7 @@ def save_original_pdf(raw: bytes) -> tuple[str, Path]:
         Stored filename and absolute file path.
     """
 
-    filename = f"{uuid.uuid4()}.pdf"
+    filename = f"{uuid.uuid4()}{extension}"
     file_path = UPLOAD_DIR / filename
 
     file_path.write_bytes(raw)
@@ -295,7 +299,7 @@ def upload_invoice(
         if extension not in ALLOWED_EXTENSIONS:
             raise HTTPException(
                 status_code=400,
-                detail="Only PDF files are allowed"
+                detail="Upload a PDF or an image of the invoice (JPG, PNG or TIFF)"
             )
 
         # Read the upload into memory, refusing anything over MAX_FILE_SIZE
@@ -312,15 +316,32 @@ def upload_invoice(
                 status_code=400,
                 detail = "Uploaded File is empty"
             )
+        # Photos and scans (JPG/PNG/TIFF) become a PDF so that storage,
+        # viewing and extraction work the same; the image is kept as the original.
+        source_type = "pdf"
+        source_sha256 = None
+        pdf_bytes = raw
+        if extension in IMAGE_EXTENSIONS:
+            if not is_image(raw):
+                raise HTTPException(
+                    status_code=400,
+                    detail="The file is not a valid JPG, PNG or TIFF image"
+                )
+            try:
+                pdf_bytes = image_to_pdf(raw)
+            except DocumentReadError as e:
+                raise HTTPException(status_code=400, detail=str(e))
+            source_type = "image"
+            source_sha256 = hashlib.sha256(raw).hexdigest()
         # Verify PDF signature
-        if not raw.startswith(b"%PDF-"):
+        elif not raw.startswith(b"%PDF-"):
             raise HTTPException(
                 status_code=400,
                 detail="Invalid PDF file"
             )
 
         # Compress with PyMuPDF; raises 413 if it can't get under 1 MB
-        compressed = compress_pdf(raw)
+        compressed = compress_pdf(pdf_bytes, source_sha256=source_sha256)
 
         clerk_id = current_user["id"]
         conn = get_connection_db()
@@ -339,7 +360,7 @@ def upload_invoice(
                     raise duplicate_pdf_error(duplicate, clerk_id)
 
                 # Save the original PDF using a UUID filename
-                stored_filename, original_path = save_original_pdf(raw)
+                stored_filename, original_path = save_original_pdf(raw, extension)
 
                 cursor.execute(
                     """
@@ -348,8 +369,9 @@ def upload_invoice(
                     file_path,
                     original_filename,
                     file_size_bytes,
-                    uploaded_by_clerk_id)
-                    VALUES (%s,%s,%s,%s,%s)
+                    uploaded_by_clerk_id,
+                    source_type)
+                    VALUES (%s,%s,%s,%s,%s,%s)
                     RETURNING
                         invoice_id,
                         vendor_id,
@@ -374,7 +396,8 @@ def upload_invoice(
                         f"{DB_FILE_PREFIX}{uuid.uuid4()}.pdf",
                         original_filename,
                         compressed.stored_size,
-                        clerk_id
+                        clerk_id,
+                        source_type
                     )
                 )
                 row = cursor.fetchone()
@@ -526,7 +549,9 @@ def insert_extraction_run(
     error_message: str | None = None,
     provider: str | None = None,
     model_name: str | None = None,
-    duration_ms: int | None = None
+    duration_ms: int | None = None,
+    text_source: str | None = None,
+    text_confidence=None
 ):
 
     cursor.execute(
@@ -538,9 +563,11 @@ def insert_extraction_run(
             model_name,
             status,
             error_message,
-            duration_ms
+            duration_ms,
+            text_source,
+            text_confidence
         )
-        VALUES (%s, %s::jsonb, %s, %s, %s, %s, %s)
+        VALUES (%s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s)
         """,
         (
             invoice_id,
@@ -549,8 +576,27 @@ def insert_extraction_run(
             model_name,
             status,
             error_message,
-            duration_ms
+            duration_ms,
+            text_source,
+            text_confidence
         )
+    )
+
+
+def store_document_text(cursor, invoice_id: int, document) -> None:
+    """Keep the text that was read (and how), for the controls and audit."""
+    cursor.execute(
+        """
+        INSERT INTO invoice_document_text
+            (invoice_id, text_source, confidence, page_count, char_count, content, details)
+        VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb)
+        ON CONFLICT (invoice_id) DO UPDATE SET
+            text_source = EXCLUDED.text_source, confidence = EXCLUDED.confidence,
+            page_count = EXCLUDED.page_count, char_count = EXCLUDED.char_count,
+            content = EXCLUDED.content, details = EXCLUDED.details, read_at = now()
+        """,
+        (invoice_id, document.source, document.confidence, len(document.pages),
+         len(document.text), document.text, json.dumps(document.details()))
     )
 
 @router.post("/{invoice_id}/extract")
@@ -635,10 +681,21 @@ def extract_invoice(
                 pdf_source = file_path
 
             # ----------------------------------
-            # STEP 4: Extract text using PyMuPDF
+            # STEP 4: Read the document text: PDF text layer,
+            # then Tesseract OCR, then (optional) a vision model
             # ----------------------------------
 
-            extracted_text = extract_text_from_pdf(pdf_source)
+            if isinstance(pdf_source, Path):
+                pdf_source = pdf_source.read_bytes()
+            try:
+                document = read_document(pdf_source, vision=vision_reader())
+            except DocumentReadError as e:
+                raise HTTPException(status_code=400, detail=str(e))
+
+            extracted_text = document.text
+            text_source = document.source
+            text_confidence = document.confidence
+            store_document_text(cursor, invoice_id, document)
 
             duration_ms = int(
                 (time.time() - start_time) * 1000
@@ -653,25 +710,30 @@ def extract_invoice(
                         extracted_json,
                         status,
                         error_message,
-                        duration_ms
+                        duration_ms,
+                        text_source,
+                        text_confidence
                     )
-                    VALUES (%s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
                     """,
                     (
                         invoice_id,
                         None,
                         "no_text",
-                        "No readable text found in PDF",
-                        duration_ms
+                        "No readable text found in the document (text layer, OCR and vision)",
+                        duration_ms,
+                        text_source,
+                        text_confidence
                     )
                 )
 
                 conn.commit()
 
                 return {
-                    "message": "No readable text found in PDF",
+                    "message": "No readable text found in the document",
                     "invoice_id": invoice_id,
-                    "status": "no_text"
+                    "status": "no_text",
+                    "text_source": text_source
                 }
 
             # ----------------------------------
@@ -703,7 +765,9 @@ def extract_invoice(
                     error_message=str(e),
                     provider=AI_PROVIDER,
                     model_name=AI_MODEL,
-                    duration_ms=int((time.time() - start_time) * 1000)
+                    duration_ms=int((time.time() - start_time) * 1000),
+                    text_source=text_source,
+                    text_confidence=text_confidence
                 )
 
                 conn.commit()
@@ -730,7 +794,9 @@ def extract_invoice(
                     error_message=str(e)[:1000],
                     provider=AI_PROVIDER,
                     model_name=AI_MODEL,
-                    duration_ms=int((time.time() - start_time) * 1000)
+                    duration_ms=int((time.time() - start_time) * 1000),
+                    text_source=text_source,
+                    text_confidence=text_confidence
                 )
 
                 conn.commit()
@@ -828,7 +894,9 @@ def extract_invoice(
                 status="success",
                 provider=AI_PROVIDER,
                 model_name=AI_MODEL,
-                duration_ms=duration_ms
+                duration_ms=duration_ms,
+                text_source=text_source,
+                text_confidence=text_confidence
             )
 
             conn.commit()
@@ -956,7 +1024,9 @@ def get_invoice_for_review(
                     status,
                     error_message,
                     duration_ms,
-                    created_at
+                    created_at,
+                    text_source,
+                    text_confidence
                 FROM extraction_runs
                 WHERE invoice_id = %s
                 ORDER BY created_at DESC, run_id DESC

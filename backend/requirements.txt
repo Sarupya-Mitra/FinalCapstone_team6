@@ -12,3 +12,4 @@ pymupdf
 langgraph>=1.2
 langchain-openai>=1.8
 fastembed>=0.9
+pytesseract>=0.3

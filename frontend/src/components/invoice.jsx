@@ -285,6 +285,40 @@ export function checkCounts(checks = []) {
   }
 }
 
+/* ---------------------------------------------------------------- How the text was read */
+
+const TEXT_SOURCE_LABEL = {
+  text_layer: 'Read from the PDF text',
+  ocr: 'Read with OCR (scan or photo)',
+  vision: 'Transcribed by a vision model',
+  mixed: 'Read with a mix of PDF text and OCR',
+  none: 'No readable text',
+}
+// Matches OCR_MIN_CONFIDENCE in the backend settings
+const OCR_TRUSTED = 60
+
+export function TextSourceNote({ extraction }) {
+  const source = extraction?.text_source
+  if (!source) return null
+  const confidence = extraction.text_confidence != null ? Number(extraction.text_confidence) : null
+  const low = confidence != null && confidence < OCR_TRUSTED
+  return (
+    <div className="mb-3">
+      <p className="caption text-muted">
+        {TEXT_SOURCE_LABEL[source] || source}
+        {confidence != null && ` · confidence ${Math.round(confidence)}%`}
+      </p>
+      {(low || source === 'vision') && (
+        <p className={`mt-1 text-body-sm ${low ? 'text-error' : 'text-[#92400e]'}`}>
+          {low
+            ? 'The scan was hard to read. Check every value against the PDF before saving.'
+            : 'Transcribed by AI from the image. Check the amounts against the PDF.'}
+        </p>
+      )}
+    </div>
+  )
+}
+
 /* ---------------------------------------------------------------- AI summary */
 
 export function AiSummary({ extraction }) {
@@ -300,6 +334,7 @@ export function AiSummary({ extraction }) {
           {extraction.created_at && ` · ${formatDateTime(extraction.created_at)}`}
         </span>
       </div>
+      <TextSourceNote extraction={extraction} />
       {extraction.ai_summary ? (
         <p className="text-body-md text-body-strong whitespace-pre-line">{extraction.ai_summary}</p>
       ) : (

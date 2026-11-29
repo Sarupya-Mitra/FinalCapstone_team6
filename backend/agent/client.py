@@ -44,7 +44,8 @@ def _headers() -> dict:
 
 
 def chat_completion(
-    messages: list[dict], max_tokens: int = 2000, step_name: str = "chat_completion"
+    messages: list[dict], max_tokens: int = 2000, step_name: str = "chat_completion",
+    model: str | None = None,
 ) -> str:
     """
     Send a chat request to the configured provider and return the assistant text.
@@ -55,7 +56,7 @@ def chat_completion(
     usage: dict = {}
     started = time.perf_counter()
     try:
-        content = _request_completion(messages, max_tokens, usage)
+        content = _request_completion(messages, max_tokens, usage, model)
     except AIAgentError as e:
         telemetry.record_step(
             "llm", step_name, e.run_status,
@@ -78,7 +79,7 @@ def _elapsed_ms(started: float) -> int:
     return int((time.perf_counter() - started) * 1000)
 
 
-def _request_completion(messages: list[dict], max_tokens: int, usage: dict) -> str:
+def _request_completion(messages: list[dict], max_tokens: int, usage: dict, model: str | None = None) -> str:
     """Perform the HTTP call; fills `usage` with token counts when reported."""
     if not config.AI_BASE_URL or not config.AI_MODEL:
         raise AIAgentError(f"AI provider '{config.AI_PROVIDER}' is not configured")
@@ -86,7 +87,7 @@ def _request_completion(messages: list[dict], max_tokens: int, usage: dict) -> s
         raise AIAgentError(f"AI provider '{config.AI_PROVIDER}' API key is not configured")
 
     payload = {
-        "model": config.AI_MODEL,
+        "model": model or config.AI_MODEL,
         "messages": messages,
         "temperature": 0,
         "max_tokens": max_tokens,
