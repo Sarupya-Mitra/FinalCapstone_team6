@@ -56,6 +56,22 @@ export const invoicesApi = {
     request(`/invoices/${id}/purchase-order`, { method: 'PUT', body: { po_id: poId } }),
 }
 
+export const policiesApi = {
+  list: () => request('/policies/'),
+  get: (id) => request(`/policies/${id}`),
+  search: (query, k = 5) => request('/policies/search', { method: 'POST', body: { query, k } }),
+  rules: () => request('/policies/rules'),
+  updateRule: (key, data) => request(`/policies/rules/${key}`, { method: 'PUT', body: data }),
+  retire: (id) => request(`/policies/${id}/retire`, { method: 'POST' }),
+  activate: (id) => request(`/policies/${id}/activate`, { method: 'POST' }),
+  upload: (file, meta) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    for (const [k, v] of Object.entries(meta)) if (v) fd.append(k, v)
+    return request('/policies/', { method: 'POST', formData: fd })
+  },
+}
+
 export const approvalsApi = {
   // query: { limit, offset }
   pending: (query) => request('/approvals/', { query }),

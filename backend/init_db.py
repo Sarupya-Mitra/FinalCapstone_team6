@@ -15,6 +15,7 @@ from sqlalchemy import func, select, text
 import models  # noqa: F401  (registers tables on Base.metadata)
 from migrate import apply_migrations
 from sample_data.seed_procurement import seed_procurement
+from sample_data.seed_policies import seed_policies
 from database import DB_NAME, Base, SessionLocal, check_connection, create_database_if_missing, engine
 from models import (
     Approver,
@@ -258,6 +259,12 @@ def main() -> None:
     # SQL and also fills databases that already had the base sample data.
     print("Seeding procurement data...")
     seed_procurement()
+    print("Seeding procurement policies (RAG)...")
+    try:
+        seed_policies()
+    except Exception as e:  # e.g. offline on first run: embedding model not downloadable
+        print(f"  skipped: {e}")
+        print("  Run `python sample_data/seed_policies.py` once the embedding model can be downloaded.")
 
 
 def seed_base_data() -> None:

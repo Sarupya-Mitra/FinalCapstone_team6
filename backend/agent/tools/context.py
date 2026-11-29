@@ -106,7 +106,8 @@ def load_invoice_context(cursor, invoice_id: int, with_document: bool = True) ->
     cursor.execute(
         """
         SELECT vendor_id, vendor_name, tax_id, active, email_domain,
-               bank_account_last4, bank_account_hash, verification_status
+               bank_account_last4, bank_account_hash, verification_status,
+               payment_terms_days
         FROM vendors
         WHERE vendor_id = %s
         """,

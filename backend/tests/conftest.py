@@ -20,6 +20,8 @@ os.environ["ACCESS_TOKEN_EXPIRE_MINUTES"] = "30"
 # Unit tests never write AI telemetry to a database
 os.environ["AI_TELEMETRY_ENABLED"] = "false"
 os.environ["AI_PROVIDER"] = "local"
+os.environ["AI_POLICY_REVIEW_ENABLED"] = "false"
+os.environ["EMBEDDING_PROVIDER"] = "local"
 
 import pymupdf
 import pytest

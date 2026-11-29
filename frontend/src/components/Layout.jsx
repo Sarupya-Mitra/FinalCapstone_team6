@@ -9,15 +9,18 @@ const NAV = {
     { to: '/clerk/upload', label: 'Upload' },
     { to: '/clerk/vendors', label: 'Vendors' },
     { to: '/purchase-orders', label: 'Purchase orders' },
+    { to: '/policies', label: 'Policies' },
   ],
   approver: [
     { to: '/approver', label: 'Approval queue', end: true },
     { to: '/approver/vendors', label: 'Vendors' },
     { to: '/purchase-orders', label: 'Purchase orders' },
+    { to: '/policies', label: 'Policies' },
   ],
   auditor: [
     { to: '/auditor', label: 'Audit trail', end: true },
     { to: '/purchase-orders', label: 'Purchase orders' },
+    { to: '/policies', label: 'Policies' },
   ],
 }
 

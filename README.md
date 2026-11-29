@@ -159,6 +159,23 @@ Each result is stored with its evidence. The results add up to a 0-100 risk scor
 
 Approvers see invoices riskiest first. AI advisory checks never change the score. All thresholds are in `agent/tools/rules.py`.
 
+### Procurement policies (RAG)
+
+Three fictional policies live in `sample_data/policies/`: Accounts Payable, Vendor Management and Procurement. `init_db.py` loads them, splits them into numbered clauses and embeds each clause.
+
+- **Embeddings:** a local model (`fastembed`, `BAAI/bge-small-en-v1.5`, downloaded once to `backend/.cache`). The vectors are stored as `REAL[]` in Postgres, so no pgvector extension is needed.
+- **Search:** cosine similarity in Python, blended with keyword matching. Try it on the **Policies → Ask the policies** page.
+- **Policy rules:** six deterministic rules in `policy_rules` enforce the machine-checkable clauses. Examples:
+  - a purchase order is required above INR 10,000 (AP-POL 3.1)
+  - an unverified vendor is limited to INR 25,000 (VEN-POL 2.2)
+  - invoices must be under 90 days old, use an approved currency, match the agreed payment terms, and state tax above INR 5,000
+
+  They run on every submitted invoice and cite the clause text. Auditors can change the thresholds on the Policies page.
+- **Optional AI policy review:** `AI_POLICY_REVIEW_ENABLED=true` additionally asks the LLM to assess the invoice against the retrieved clauses.
+  - It is advisory only: it must cite the supplied clauses, findings that contradict the invoice data are dropped, and it never adds risk points.
+  - It is off by default, because small local models (such as `llama3.2:3b`) misread clauses and amounts. Enable it with a stronger model, e.g. `AI_PROVIDER=foundry`.
+- **Other embedding providers:** switch with `EMBEDDING_PROVIDER=ai_provider` plus `EMBEDDING_MODEL`. After changing the model, re-index with `POST /policies/reindex`.
+
 ## Required SQL demonstrations
 
 ```bash

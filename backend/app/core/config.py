@@ -48,6 +48,20 @@ class Settings(BaseSettings):
     AI_TIMEOUT: float = 120
     # Upper bound on invoice text sent to the model
     AI_MAX_INPUT_CHARS: int = 20000
+    # Policy RAG embeddings:
+    #   local       -> fastembed on this machine (no API, model cached once)
+    #   ai_provider -> the active AI_PROVIDER's OpenAI-compatible /embeddings
+    #                  endpoint (Ollama, OpenRouter, Foundry deployment)
+    EMBEDDING_PROVIDER: Literal["local", "ai_provider"] = "local"
+    EMBEDDING_MODEL: str = "BAAI/bge-small-en-v1.5"
+    EMBEDDING_CACHE_DIR: str = ""  # default: backend/.cache/fastembed
+    POLICY_SEARCH_TOP_K: int = 5
+    # Advisory LLM review of each submitted invoice against retrieved clauses.
+    # Off by default: small local models (e.g. llama3.2:3b) misread clauses
+    # and numbers. Turn on with a stronger model (Foundry, 8B+ local).
+    # The binding policy rules (policy_rules) always run, either way.
+    AI_POLICY_REVIEW_ENABLED: bool = False
+
     # Record every LLM/tool call in agent_runs / agent_steps
     AI_TELEMETRY_ENABLED: bool = True
     # Price of the ACTIVE provider/model in USD per 1M tokens (0 for local)

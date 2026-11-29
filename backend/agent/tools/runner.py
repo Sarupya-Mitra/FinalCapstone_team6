@@ -10,12 +10,16 @@ import logging
 import time
 
 from agent import telemetry
+from agent.client import AIAgentError
+from agent.rag.embeddings import EmbeddingError
+from app.core.config import settings
 from agent.tools.authenticity import check_authenticity
 from agent.tools.common import Check
 from agent.tools.context import load_invoice_context
 from agent.tools.duplicates import check_duplicates
 from agent.tools.history import detect_anomalies, get_vendor_history
 from agent.tools.matching import match_purchase_order, three_way_match
+from agent.tools.policy import check_policy_rules
 from agent.tools.risk import calculate_risk_score
 from agent.tools.vendor import verify_vendor
 
@@ -40,9 +44,9 @@ def _run(name: str, check_type: str, fn) -> Check:
     return check
 
 
-def run_verification(cursor, invoice_id: int) -> list[dict]:
-    """All Phase 2 controls for an invoice, as check dicts."""
-    ctx = load_invoice_context(cursor, invoice_id)
+def run_verification(cursor, invoice_id: int, ctx: dict | None = None) -> list[dict]:
+    """All deterministic controls for an invoice, as check dicts."""
+    ctx = ctx or load_invoice_context(cursor, invoice_id)
     checks = [
         _run("verify_vendor", "vendor_verification", lambda: verify_vendor(ctx)),
         _run("match_purchase_order", "po_match", lambda: match_purchase_order(ctx)),
@@ -54,8 +58,28 @@ def run_verification(cursor, invoice_id: int) -> list[dict]:
             lambda: detect_anomalies(ctx, get_vendor_history(cursor, ctx["invoice"]["vendor_id"], invoice_id)),
         ),
         _run("check_authenticity", "authenticity", lambda: check_authenticity(ctx)),
+        _run("check_policy_rules", "policy", lambda: check_policy_rules(cursor, ctx)),
     ]
     return [c.as_dict() for c in checks]
+
+
+def run_policy_review(cursor, ctx: dict) -> dict | None:
+    """Advisory RAG policy review; skipped (never fatal) when unavailable."""
+    if not settings.AI_POLICY_REVIEW_ENABLED:
+        return None
+    # Imported here: policy_review uses agent.tools helpers (avoids a cycle)
+    from agent.policy_review import review_against_policy
+
+    try:
+        check = review_against_policy(cursor, ctx)
+    except (AIAgentError, EmbeddingError, ValueError) as e:
+        logger.warning("Policy review skipped: %s", e)
+        return None
+    if check is None:
+        return None
+    result = check.as_dict()
+    result["source"] = "ai"
+    return result
 
 
 def mark_base_checks(checks: list[dict]) -> list[dict]:
@@ -111,8 +135,12 @@ def assess_invoice(cursor, invoice_id: int, base_checks: list[dict]) -> tuple[li
     Returns (all_checks, risk). Runs inside the caller's transaction.
     """
     with telemetry.agent_run("verification", invoice_id=invoice_id):
-        checks = mark_base_checks(base_checks) + run_verification(cursor, invoice_id)
-        risk = calculate_risk_score(checks)
+        ctx = load_invoice_context(cursor, invoice_id)
+        checks = mark_base_checks(base_checks) + run_verification(cursor, invoice_id, ctx)
+        advisory = run_policy_review(cursor, ctx)
+        if advisory:
+            checks.append(advisory)
+        risk = calculate_risk_score(checks)  # advisory (ai) checks never score
         store_checks(cursor, invoice_id, checks)
         store_risk(cursor, invoice_id, risk)
     return checks, risk

@@ -13,6 +13,8 @@ import AuditListPage from './pages/auditor/AuditListPage'
 import AuditDetailPage from './pages/auditor/AuditDetailPage'
 import PurchaseOrdersPage from './pages/procurement/PurchaseOrdersPage'
 import PurchaseOrderDetailPage from './pages/procurement/PurchaseOrderDetailPage'
+import PoliciesPage from './pages/policies/PoliciesPage'
+import PolicyDetailPage from './pages/policies/PolicyDetailPage'
 
 export default function App() {
   return (
@@ -49,6 +51,8 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
           <Route path="/purchase-orders/:id" element={<PurchaseOrderDetailPage />} />
+          <Route path="/policies" element={<PoliciesPage />} />
+          <Route path="/policies/:id" element={<PolicyDetailPage />} />
         </Route>
       </Route>
 
