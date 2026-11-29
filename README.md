@@ -176,6 +176,41 @@ Three fictional policies live in `sample_data/policies/`: Accounts Payable, Vend
   - It is off by default, because small local models (such as `llama3.2:3b`) misread clauses and amounts. Enable it with a stronger model, e.g. `AI_PROVIDER=foundry`.
 - **Other embedding providers:** switch with `EMBEDDING_PROVIDER=ai_provider` plus `EMBEDDING_MODEL`. After changing the model, re-index with `POST /policies/reindex`.
 
+### Agentic review (LangGraph)
+
+Submitting an invoice runs the review graph in `backend/agent/graph/review_graph.py`:
+
+```
+verification_agent -> compliance_agent -> risk_assessment -> orchestrator <-> tools -> finalize
+   (vendor, duplicates,  (PO, three-way,    (score, tier)     (LLM: up to 3        (briefing,
+    anomalies, PDF)       policy rules)                         read-only lookups)   escalation)
+-> standard_review | detailed_review | escalated_review -> persist -> human approval
+```
+
+**Mandatory controls are graph nodes, not tools.** They always run, and the LLM cannot skip them or change their results.
+
+**The orchestrator (LLM)** sees the findings and decides which lookups help the approver:
+
+- `get_purchase_order_details`, `get_goods_received_notes`, `get_vendor_billing_history`
+- `get_related_invoice`, limited to invoices the controls flagged
+- `search_finance_policy`
+- `escalate_for_review`, which can raise the review level with a reason but never lower it
+
+It writes a short briefing for the approver. The briefing is cleaned up before use:
+
+- bullet points only
+- lines citing a policy clause that was never looked up are removed
+- lines that leak tool calls are removed
+- briefings that claim a decision are rejected
+
+**If the LLM is disabled** (`AGENT_ORCHESTRATOR_ENABLED=false`) or fails, the graph still completes on the deterministic path with a rule-based briefing. `AGENT_MAX_TOOL_CALLS` (default 3) caps the lookups.
+
+**High-risk invoices** (or ones the agent escalates) open an escalation. The approver's decision must include a justification of at least 30 characters (AP-POL 4.2), and the decision resolves the escalation.
+
+**Agent trace:** every step (controls, model calls with tokens, lookups) is recorded. Approvers and auditors see it in the **Agent trace** tab.
+
+**Speed:** with the local `llama3.2:3b`, a submission takes about 60-90 s, and briefings are useful but imperfect. A Foundry model is much faster and more accurate.
+
 ## Required SQL demonstrations
 
 ```bash

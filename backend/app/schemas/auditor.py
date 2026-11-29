@@ -208,6 +208,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.approval import CheckType
+
 
 # =========================================================
 # COMMON TYPES
@@ -306,6 +308,14 @@ class AuditorInvoiceDetails(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+    # Risk (Phase 2) and purchase order link (Phase 1)
+    risk_score: Optional[int] = None
+    risk_level: Optional[str] = None
+    review_tier: Optional[str] = None
+    po_id: Optional[int] = None
+    po_reference: Optional[str] = None
+    po_number: Optional[str] = None
+
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -338,17 +348,14 @@ class AuditorInvoiceCheck(BaseModel):
     check_id: int
     invoice_id: int
 
-    check_type: Literal[
-        "duplicate",
-        "line_total",
-        "invoice_total",
-        "missing_field",
-        "text_readable"
-    ]
+    check_type: CheckType
 
     result: Literal["pass", "fail", "warning"]
 
     details: Optional[str] = None
+    # Structured facts behind the result, and rule vs AI advisory
+    evidence: Optional[Any] = None
+    source: Optional[str] = None
     checked_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -426,6 +433,12 @@ class AuditorInvoiceFullDetailsResponse(BaseModel):
     corrections: list[AuditorInvoiceCorrection]
     extractions: list[AuditorExtractionHistory]
     approvals: list[AuditorApprovalHistory]
+
+    # Latest risk assessment (with the agent briefing), every assessment,
+    # and the open or latest escalation
+    risk: Optional[dict] = None
+    risk_history: list[dict] = []
+    escalation: Optional[dict] = None
 
 
 # =========================================================

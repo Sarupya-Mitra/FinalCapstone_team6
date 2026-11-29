@@ -44,13 +44,11 @@ def _run(name: str, check_type: str, fn) -> Check:
     return check
 
 
-def run_verification(cursor, invoice_id: int, ctx: dict | None = None) -> list[dict]:
-    """All deterministic controls for an invoice, as check dicts."""
-    ctx = ctx or load_invoice_context(cursor, invoice_id)
+def verification_controls(cursor, ctx: dict) -> list[dict]:
+    """Verification agent: who sent it, is it genuine, is it new, is it normal."""
+    invoice_id = ctx["invoice"]["invoice_id"]
     checks = [
         _run("verify_vendor", "vendor_verification", lambda: verify_vendor(ctx)),
-        _run("match_purchase_order", "po_match", lambda: match_purchase_order(ctx)),
-        _run("three_way_match", "three_way_match", lambda: three_way_match(ctx)),
         _run("check_duplicates", "semantic_duplicate", lambda: check_duplicates(cursor, ctx)),
         _run(
             "get_vendor_history",
@@ -58,9 +56,24 @@ def run_verification(cursor, invoice_id: int, ctx: dict | None = None) -> list[d
             lambda: detect_anomalies(ctx, get_vendor_history(cursor, ctx["invoice"]["vendor_id"], invoice_id)),
         ),
         _run("check_authenticity", "authenticity", lambda: check_authenticity(ctx)),
+    ]
+    return [c.as_dict() for c in checks]
+
+
+def compliance_controls(cursor, ctx: dict) -> list[dict]:
+    """Compliance agent: was it ordered, was it delivered, does policy allow it."""
+    checks = [
+        _run("match_purchase_order", "po_match", lambda: match_purchase_order(ctx)),
+        _run("three_way_match", "three_way_match", lambda: three_way_match(ctx)),
         _run("check_policy_rules", "policy", lambda: check_policy_rules(cursor, ctx)),
     ]
     return [c.as_dict() for c in checks]
+
+
+def run_verification(cursor, invoice_id: int, ctx: dict | None = None) -> list[dict]:
+    """All deterministic controls for an invoice, as check dicts."""
+    ctx = ctx or load_invoice_context(cursor, invoice_id)
+    return verification_controls(cursor, ctx) + compliance_controls(cursor, ctx)
 
 
 def run_policy_review(cursor, ctx: dict) -> dict | None:
@@ -110,14 +123,19 @@ def store_checks(cursor, invoice_id: int, checks: list[dict]) -> None:
         )
 
 
-def store_risk(cursor, invoice_id: int, risk: dict) -> None:
+def store_risk(cursor, invoice_id: int, risk: dict, briefing: str | None = None,
+               briefing_source: str | None = None, investigations: list | None = None,
+               agent_run_id: int | None = None) -> None:
     cursor.execute(
         """
-        INSERT INTO risk_assessments (invoice_id, score, level, review_tier, factors, summary, rules_version)
-        VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s)
+        INSERT INTO risk_assessments (invoice_id, score, level, review_tier, factors, summary,
+                                      rules_version, briefing, briefing_source, investigations,
+                                      agent_run_id)
+        VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s::jsonb, %s)
         """,
         (invoice_id, risk["score"], risk["level"], risk["review_tier"],
-         json.dumps(risk["factors"]), risk["summary"], risk["rules_version"]),
+         json.dumps(risk["factors"]), risk["summary"], risk["rules_version"],
+         briefing, briefing_source, json.dumps(investigations or [], default=str), agent_run_id),
     )
     cursor.execute(
         """

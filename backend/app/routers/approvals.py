@@ -10,6 +10,7 @@ UPLOAD_DIR = (
 )
 
 from app.db.database import fetch_one_dict, get_connection_db
+from agent.graph import invoice_agent_trace
 from app.routers.auth import require_role
 from app.services.pdf_storage import load_invoice_pdf_for_viewing, inline_pdf_response
 from app.schemas.approval import (
@@ -27,6 +28,43 @@ router = APIRouter(
 # =========================================================
 # 1. GET ALL PENDING INVOICES
 # =========================================================
+
+# Escalated invoices need a justification at least this long
+MIN_ESCALATION_NOTE = 30
+
+
+def load_escalation(cursor, invoice_id: int) -> dict | None:
+    """The open escalation of an invoice, or its latest resolved one."""
+    cursor.execute(
+        """
+        SELECT escalation_id, raised_by, reason, status, created_at,
+               resolved_by_approver, resolved_at, resolution, resolution_note
+        FROM escalations
+        WHERE invoice_id = %s
+        ORDER BY (status = 'open') DESC, created_at DESC
+        LIMIT 1
+        """,
+        (invoice_id,)
+    )
+    return fetch_one_dict(cursor)
+
+
+@router.get("/{invoice_id}/agent-trace")
+def get_agent_trace(
+    invoice_id: int,
+    current_user: dict = Depends(require_role("approver"))
+):
+    """Every step the review graph took for this invoice (controls, LLM calls, lookups)."""
+    conn = get_connection_db()
+    try:
+        with conn.cursor() as cursor:
+            trace = invoice_agent_trace(cursor, invoice_id)
+            if trace is None:
+                raise HTTPException(status_code=404, detail="No agent run recorded for this invoice")
+            return trace
+    finally:
+        conn.close()
+
 
 @router.get("/")
 def get_pending_invoices(
@@ -238,7 +276,8 @@ def get_invoice_for_approval(
             cursor.execute(
                 """
                 SELECT score, level, review_tier, factors, summary,
-                       rules_version, created_at
+                       rules_version, created_at, briefing, briefing_source,
+                       investigations, agent_run_id
                 FROM risk_assessments
                 WHERE invoice_id = %s
                 ORDER BY created_at DESC, assessment_id DESC
@@ -249,11 +288,18 @@ def get_invoice_for_approval(
 
             risk = fetch_one_dict(cursor)
 
+            # -----------------------------------------
+            # STEP 5: Escalation (open or latest)
+            # -----------------------------------------
+
+            escalation = load_escalation(cursor, invoice_id)
+
             return {
                 "invoice": invoice,
                 "items": items,
                 "checks": checks,
-                "risk": risk
+                "risk": risk,
+                "escalation": escalation
             }
 
     finally:
@@ -540,6 +586,32 @@ def decide_invoice(
             decision = request.decision
 
             # -----------------------------------------
+            # STEP 4b: Escalated review needs a real
+            # justification (AP-POL 4.2)
+            # -----------------------------------------
+
+            cursor.execute(
+                """
+                SELECT escalation_id
+                FROM escalations
+                WHERE invoice_id = %s AND status = 'open'
+                FOR UPDATE
+                """,
+                (invoice_id,)
+            )
+
+            open_escalation = cursor.fetchone()
+
+            if open_escalation and len(note) < MIN_ESCALATION_NOTE:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        "This invoice is under escalated review. Explain in at least "
+                        f"{MIN_ESCALATION_NOTE} characters how you checked each failed control."
+                    )
+                )
+
+            # -----------------------------------------
             # STEP 5: Insert approval record
             # -----------------------------------------
 
@@ -587,6 +659,21 @@ def decide_invoice(
                     invoice_id
                 )
             )
+
+            # Resolve the escalation with the decision
+            if open_escalation:
+                cursor.execute(
+                    """
+                    UPDATE escalations
+                    SET status = 'resolved',
+                        resolved_by_approver = %s,
+                        resolved_at = NOW(),
+                        resolution = %s,
+                        resolution_note = %s
+                    WHERE escalation_id = %s
+                    """,
+                    (approver_id, decision, note, open_escalation[0])
+                )
 
             # -----------------------------------------
             # STEP 7: Commit transaction

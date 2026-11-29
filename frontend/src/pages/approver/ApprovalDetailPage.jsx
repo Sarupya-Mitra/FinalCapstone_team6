@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { approvalsApi } from '../../api/endpoints'
+import { AgentBriefing, AgentTrace, EscalationBanner } from '../../components/agent'
 import {
   AiSummary,
   ChecksList,
@@ -56,7 +57,8 @@ export default function ApprovalDetailPage() {
       </Container>
     )
 
-  const { invoice, items, checks, risk } = detail.data
+  const { invoice, items, checks, risk, escalation } = detail.data
+  const escalated = escalation?.status === 'open'
   const counts = checkCounts(checks)
   const latestExtraction = history.data?.extractions?.at(-1)
   const corrections = history.data?.corrections || []
@@ -100,10 +102,10 @@ export default function ApprovalDetailPage() {
 
         <div className="grid lg:grid-cols-[1fr_400px] gap-10 items-start">
           <div className="min-w-0">
-            {risk?.review_tier === 'escalated' ? (
-              <Alert tone="error" className="mt-10" title="Escalated review">
-                High-risk invoice. Check every failed control and its evidence in the Checks tab before deciding.
-              </Alert>
+            {escalation ? (
+              <div className="mt-10">
+                <EscalationBanner escalation={escalation} />
+              </div>
             ) : (
               counts.fail > 0 && (
                 <Alert tone="error" className="mt-10" title={`${counts.fail} validation check${counts.fail > 1 ? 's' : ''} failed`}>
@@ -113,7 +115,10 @@ export default function ApprovalDetailPage() {
             )}
 
             <Section title="Risk assessment">
-              <RiskPanel risk={risk} />
+              <div className="space-y-6">
+                <AgentBriefing risk={risk} />
+                <RiskPanel risk={risk} />
+              </div>
             </Section>
 
             <Section title="Invoice details">
@@ -130,11 +135,13 @@ export default function ApprovalDetailPage() {
                   { value: 'items', label: 'Line items', count: items.length },
                   { value: 'checks', label: 'Checks', count: checks.length },
                   { value: 'history', label: 'History', count: history.data ? corrections.length + history.data.extractions.length : undefined },
+                  { value: 'trace', label: 'Agent trace' },
                 ]}
               />
               <div className="pt-6">
                 {tab === 'items' && <ItemsTable items={items} currency={invoice.currency} />}
                 {tab === 'checks' && <ChecksList checks={checks} />}
+                {tab === 'trace' && <AgentTrace load={() => approvalsApi.agentTrace(invoice.invoice_id)} />}
                 {tab === 'history' &&
                   (history.loading && !history.data ? (
                     <Loading />
@@ -157,7 +164,7 @@ export default function ApprovalDetailPage() {
             {decision ? (
               <DecisionResult decision={decision} />
             ) : (
-              <DecisionForm invoiceId={invoice.invoice_id} failedChecks={counts.fail} onDecided={setDecision} />
+              <DecisionForm invoiceId={invoice.invoice_id} failedChecks={counts.fail} escalated={escalated} onDecided={setDecision} />
             )}
           </aside>
         </div>
@@ -166,19 +173,29 @@ export default function ApprovalDetailPage() {
   )
 }
 
-function DecisionForm({ invoiceId, failedChecks, onDecided }) {
+// Escalated invoices need a real justification (backend enforces the same)
+const MIN_ESCALATION_NOTE = 30
+
+function DecisionForm({ invoiceId, failedChecks, escalated, onDecided }) {
   const [choice, setChoice] = useState(null)
   const [note, setNote] = useState('')
   const [error, setError] = useState(null)
   const [touched, setTouched] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  const noteError = touched && !note.trim() ? 'A note is required for the audit trail.' : null
+  const tooShort = escalated && note.trim().length < MIN_ESCALATION_NOTE
+  const noteError = !touched
+    ? null
+    : !note.trim()
+      ? 'A note is required for the audit trail.'
+      : tooShort
+        ? `Escalated review: explain how you checked each failed control (at least ${MIN_ESCALATION_NOTE} characters).`
+        : null
 
   const onSubmit = async (e) => {
     e.preventDefault()
     setTouched(true)
-    if (!choice || !note.trim()) return
+    if (!choice || !note.trim() || tooShort) return
     setSaving(true)
     setError(null)
     try {
@@ -219,6 +236,12 @@ function DecisionForm({ invoiceId, failedChecks, onDecided }) {
         {tile('rejected', 'Reject', 'Send it back. Say why in the note.')}
       </div>
       {touched && !choice && <p className="mt-2 caption text-error">Choose approve or reject.</p>}
+
+      {escalated && (
+        <Alert tone="error" className="mt-4">
+          Escalated review. Your note must explain how you resolved each failed control.
+        </Alert>
+      )}
 
       {choice === 'approved' && failedChecks > 0 && (
         <Alert tone="warning" className="mt-4">

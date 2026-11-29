@@ -160,6 +160,7 @@ const STATUS_TONES = {
   standard: 'bg-[#f0fdf4] text-[#166534]',
   detailed: 'bg-[#fffbeb] text-[#92400e]',
   escalated: 'bg-[#fdf2f2] text-error',
+  resolved: 'bg-[#f0fdf4] text-[#166534]',
   // vendor verification
   verified: 'bg-[#f0fdf4] text-[#166534]',
   unverified: 'bg-[#fffbeb] text-[#92400e]',

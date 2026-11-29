@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     # The binding policy rules (policy_rules) always run, either way.
     AI_POLICY_REVIEW_ENABLED: bool = False
 
+    # Review graph (Phase 4): the LLM orchestrator that picks read-only
+    # investigations and writes the approver briefing. Mandatory controls run
+    # either way; with it off the briefing is rule-based.
+    AGENT_ORCHESTRATOR_ENABLED: bool = True
+    AGENT_MAX_TOOL_CALLS: int = 3
+
     # Record every LLM/tool call in agent_runs / agent_steps
     AI_TELEMETRY_ENABLED: bool = True
     # Price of the ACTIVE provider/model in USD per 1M tokens (0 for local)

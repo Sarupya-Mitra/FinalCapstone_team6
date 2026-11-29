@@ -81,6 +81,7 @@ export const approvalsApi = {
   decide: (id, decision, note) =>
     request(`/approvals/${id}/decision`, { method: 'POST', body: { decision, note } }),
   pdf: (id) => requestBlob(`/approvals/${id}/pdf`),
+  agentTrace: (id) => request(`/approvals/${id}/agent-trace`),
 }
 
 export const auditorApi = {
@@ -88,4 +89,5 @@ export const auditorApi = {
   list: (query) => request('/auditor/invoices', { query }),
   get: (id) => request(`/auditor/invoices/${id}`),
   pdf: (id) => requestBlob(`/auditor/invoices/${id}/pdf`),
+  agentTrace: (id) => request(`/auditor/invoices/${id}/agent-trace`),
 }

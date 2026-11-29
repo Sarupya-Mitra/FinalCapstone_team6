@@ -12,11 +12,21 @@ from pydantic import BaseModel, ConfigDict, Field
 CheckResult = Literal["pass", "fail", "warning"]
 
 CheckType = Literal[
+    # original checks
     "duplicate",
     "line_total",
     "invoice_total",
     "missing_field",
-    "text_readable"
+    "text_readable",
+    # verification controls (Phase 2)
+    "vendor_verification",
+    "po_match",
+    "three_way_match",
+    "semantic_duplicate",
+    "anomaly",
+    "authenticity",
+    # policy rules / policy review (Phase 3)
+    "policy",
 ]
 
 

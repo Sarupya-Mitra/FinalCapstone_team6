@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { auditorApi } from '../../api/endpoints'
+import { AgentBriefing, AgentTrace, EscalationBanner } from '../../components/agent'
 import {
   ChecksList,
   HistoryTimeline,
@@ -45,7 +46,7 @@ export default function AuditDetailPage() {
       </Container>
     )
 
-  const { invoice, items, checks, corrections, extractions, approvals, risk } = detail.data
+  const { invoice, items, checks, corrections, extractions, approvals, risk, escalation } = detail.data
   const counts = checkCounts(checks)
   const finalDecision = approvals.at(-1)
   const vendorName = <VendorName id={invoice.vendor_id} byId={byId} />
@@ -100,7 +101,11 @@ export default function AuditDetailPage() {
         </Section>
 
         <Section title="Risk assessment">
-          <RiskPanel risk={risk} />
+          <div className="space-y-6">
+            {escalation && <EscalationBanner escalation={escalation} />}
+            <AgentBriefing risk={risk} />
+            <RiskPanel risk={risk} />
+          </div>
         </Section>
 
         <Tabs
@@ -112,9 +117,11 @@ export default function AuditDetailPage() {
             { value: 'checks', label: 'Checks', count: checks.length },
             { value: 'corrections', label: 'Corrections', count: corrections.length },
             { value: 'extractions', label: 'AI runs', count: extractions.length },
+            { value: 'trace', label: 'Agent trace' },
           ]}
         />
         <div className="pt-8">
+          {tab === 'trace' && <AgentTrace load={() => auditorApi.agentTrace(invoice.invoice_id)} />}
           {tab === 'timeline' && <HistoryTimeline corrections={corrections} extractions={extractions} approvals={approvals} />}
           {tab === 'items' && <ItemsTable items={items} currency={invoice.currency} />}
           {tab === 'checks' && <ChecksList checks={checks} />}

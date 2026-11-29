@@ -19,7 +19,7 @@ from app.routers.auth import require_role
 from app.core.config import UPLOAD_DIR,MAX_FILE_SIZE,ALLOWED_EXTENSIONS,BASE_DIR
 from app.services.pdf_storage import (compress_pdf, upload_pdf, load_pdf,
                                       load_invoice_pdf_for_viewing, inline_pdf_response)
-from agent.tools import assess_invoice
+from agent.graph import run_invoice_review
 from agent import (your_ai_agent, review_invoice_with_ai, AIAgentError,
                    AI_PROVIDER, AI_MODEL)
 
@@ -1866,7 +1866,7 @@ def submit_invoice(
             # score the risk and store all checks
             # -----------------------------------------
 
-            all_checks, risk = assess_invoice(
+            all_checks, risk = run_invoice_review(
                 cursor,
                 invoice_id,
                 all_checks
@@ -1933,7 +1933,12 @@ def submit_invoice(
                     "level": risk["level"],
                     "review_tier": risk["review_tier"],
                     "summary": risk["summary"],
-                    "factors": risk["factors"]
+                    "factors": risk["factors"],
+                    "briefing": risk["briefing"],
+                    "briefing_source": risk["briefing_source"],
+                    "investigations": risk["investigations"],
+                    "route": risk["route"],
+                    "escalation": risk["escalation"]
                 }
             }
 

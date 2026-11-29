@@ -4,6 +4,8 @@ from typing import Optional, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.db.database import fetch_all_dicts, get_connection_db
+from app.routers.approvals import load_escalation
+from agent.graph import invoice_agent_trace
 from app.routers.auth import require_role
 from app.services.pdf_storage import load_invoice_pdf_for_viewing, inline_pdf_response
 
@@ -374,7 +376,8 @@ def get_auditor_invoice_details(
             cursor.execute(
                 """
                 SELECT score, level, review_tier, factors, summary,
-                       rules_version, created_at
+                       rules_version, created_at, briefing, briefing_source,
+                       investigations, agent_run_id
                 FROM risk_assessments
                 WHERE invoice_id = %s
                 ORDER BY created_at DESC, assessment_id DESC
@@ -391,9 +394,27 @@ def get_auditor_invoice_details(
                 "extractions": extractions,
                 "approvals": approvals,
                 "risk": risk_history[0] if risk_history else None,
-                "risk_history": risk_history
+                "risk_history": risk_history,
+                "escalation": load_escalation(cursor, invoice_id)
             }
 
+    finally:
+        conn.close()
+
+
+@router.get("/invoices/{invoice_id}/agent-trace")
+def get_auditor_agent_trace(
+    invoice_id: int,
+    current_user: dict = Depends(require_role("auditor"))
+):
+    """Every step the review graph took for this invoice (audit trail)."""
+    conn = get_connection_db()
+    try:
+        with conn.cursor() as cursor:
+            trace = invoice_agent_trace(cursor, invoice_id)
+            if trace is None:
+                raise HTTPException(status_code=404, detail="No agent run recorded for this invoice")
+            return trace
     finally:
         conn.close()
 
