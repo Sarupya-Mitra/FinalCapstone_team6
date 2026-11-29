@@ -5,6 +5,7 @@ import {
   ChecksList,
   HistoryTimeline,
   InvoiceSummary,
+  RiskPanel,
   ItemsTable,
   VendorName,
   checkCounts,
@@ -44,7 +45,7 @@ export default function AuditDetailPage() {
       </Container>
     )
 
-  const { invoice, items, checks, corrections, extractions, approvals } = detail.data
+  const { invoice, items, checks, corrections, extractions, approvals, risk } = detail.data
   const counts = checkCounts(checks)
   const finalDecision = approvals.at(-1)
   const vendorName = <VendorName id={invoice.vendor_id} byId={byId} />
@@ -96,6 +97,10 @@ export default function AuditDetailPage() {
           <div className="bg-surface-soft p-6">
             <InvoiceSummary invoice={invoice} vendorName={vendorName} />
           </div>
+        </Section>
+
+        <Section title="Risk assessment">
+          <RiskPanel risk={risk} />
         </Section>
 
         <Tabs

@@ -51,6 +51,9 @@ def _execute(query: str, params: tuple, fetch: bool = False):
     try:
         conn.autocommit = True
         with conn.cursor() as cursor:
+            # Telemetry runs beside business transactions on its own
+            # connection: never let it wait long on a lock they hold.
+            cursor.execute("SET lock_timeout = '2s'; SET statement_timeout = '5s'")
             cursor.execute(query, params)
             return cursor.fetchone() if fetch else None
     finally:

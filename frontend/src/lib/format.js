@@ -85,4 +85,17 @@ export const CHECK_LABELS = {
   invoice_total: 'Invoice total',
   missing_field: 'Required fields',
   text_readable: 'PDF text readable',
+  vendor_verification: 'Vendor verification',
+  po_match: 'Purchase order match',
+  three_way_match: 'Three-way match (PO · goods received · invoice)',
+  semantic_duplicate: 'Possible duplicate',
+  anomaly: 'Unusual amount or pattern',
+  authenticity: 'Document authenticity',
+  policy: 'Procurement policy',
+}
+
+export const REVIEW_TIER_LABELS = {
+  standard: 'Standard review',
+  detailed: 'Detailed review',
+  escalated: 'Escalated review',
 }

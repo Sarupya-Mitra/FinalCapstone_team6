@@ -1,0 +1,11 @@
+-- 004: Telemetry must never wait on business transactions.
+--
+-- agent_runs.invoice_id had a foreign key to invoices. Telemetry writes on
+-- its own connection, and a foreign-key check needs a KEY SHARE lock on the
+-- invoice row. Invoice submission holds that row FOR UPDATE while the AI
+-- and verification controls run, so the telemetry insert waited for the
+-- submission, which waited for the telemetry insert: a hang.
+--
+-- invoice_id stays as an indexed reference (not enforced). Rows for a
+-- deleted invoice are harmless metrics history.
+ALTER TABLE agent_runs DROP CONSTRAINT IF EXISTS agent_runs_invoice_id_fkey;

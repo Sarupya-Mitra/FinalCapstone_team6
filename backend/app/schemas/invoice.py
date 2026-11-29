@@ -158,5 +158,8 @@ class InvoiceCorrectionSubmit(BaseModel):
     tax_amount: Decimal | None = Field(default=None, ge=0)
     total_amount: Decimal | None = Field(default=None, ge=0)
 
+    # PO number printed on the invoice; None leaves it unchanged
+    po_reference: str | None = Field(default=None, max_length=50)
+
     # Complete list of line items after clerk review
     items: list[InvoiceItemCorrection]

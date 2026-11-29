@@ -185,6 +185,7 @@ export default function InvoiceReviewPage() {
             >
               {submitResult.total_checks} checks ran: {counts.pass} passed, {counts.fail} failed, {counts.warning} warnings.
               {counts.fail > 0 && ' The approver will see the failed checks.'}
+              {submitResult.risk && ` ${submitResult.risk.summary}`}
             </Alert>
           )}
         </div>

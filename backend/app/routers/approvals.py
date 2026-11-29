@@ -9,7 +9,7 @@ UPLOAD_DIR = (
     / "invoices"
 )
 
-from app.db.database import get_connection_db
+from app.db.database import fetch_one_dict, get_connection_db
 from app.routers.auth import require_role
 from app.services.pdf_storage import load_invoice_pdf_for_viewing, inline_pdf_response
 from app.schemas.approval import (
@@ -58,11 +58,19 @@ def get_pending_invoices(
                     is_verified,
                     uploaded_by_clerk_id,
                     created_at,
-                    updated_at
+                    updated_at,
+                    risk_score,
+                    risk_level,
+                    review_tier,
+                    po_id,
+                    po_reference,
+                    (SELECT p.po_number FROM purchase_orders p
+                      WHERE p.po_id = invoices.po_id) AS po_number
                 FROM invoices
                 WHERE status = 'pending_approval'
                 
-                ORDER BY created_at ASC
+                -- Riskiest first; unscored (older) invoices last, oldest first
+                ORDER BY risk_score DESC NULLS LAST, created_at ASC
                 LIMIT %s OFFSET %s
                 """,
                 (limit, offset)
@@ -124,7 +132,14 @@ def get_invoice_for_approval(
                     duplicate_of_invoice_id,
                     uploaded_by_clerk_id,
                     created_at,
-                    updated_at
+                    updated_at,
+                    risk_score,
+                    risk_level,
+                    review_tier,
+                    po_id,
+                    po_reference,
+                    (SELECT p.po_number FROM purchase_orders p
+                      WHERE p.po_id = invoices.po_id) AS po_number
                 FROM invoices
                 WHERE invoice_id = %s
                 AND status = 'pending_approval'
@@ -194,6 +209,8 @@ def get_invoice_for_approval(
                     check_type,
                     result,
                     details,
+                    evidence,
+                    source,
                     checked_at
                 FROM invoice_checks
                 WHERE invoice_id = %s
@@ -214,10 +231,29 @@ def get_invoice_for_approval(
                 for row in check_rows
             ]
 
+            # -----------------------------------------
+            # STEP 4: Latest risk assessment
+            # -----------------------------------------
+
+            cursor.execute(
+                """
+                SELECT score, level, review_tier, factors, summary,
+                       rules_version, created_at
+                FROM risk_assessments
+                WHERE invoice_id = %s
+                ORDER BY created_at DESC, assessment_id DESC
+                LIMIT 1
+                """,
+                (invoice_id,)
+            )
+
+            risk = fetch_one_dict(cursor)
+
             return {
                 "invoice": invoice,
                 "items": items,
-                "checks": checks
+                "checks": checks,
+                "risk": risk
             }
 
     finally:
@@ -272,6 +308,8 @@ def get_invoice_checks(
                     check_type,
                     result,
                     details,
+                    evidence,
+                    source,
                     checked_at
                 FROM invoice_checks
                 WHERE invoice_id = %s

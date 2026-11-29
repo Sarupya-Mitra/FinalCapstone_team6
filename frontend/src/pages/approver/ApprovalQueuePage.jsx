@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { approvalsApi } from '../../api/endpoints'
 import { useAuth } from '../../auth/AuthContext'
-import { VendorName, useVendors } from '../../components/invoice'
+import { RiskBadge, VendorName, useVendors } from '../../components/invoice'
 import {
   Button,
   Container,
@@ -78,6 +78,7 @@ export default function ApprovalQueuePage() {
                   { key: 'vendor_id', header: 'Vendor', render: (r) => <VendorName id={r.vendor_id} byId={byId} /> },
                   { key: 'invoice_date', header: 'Invoice date', render: (r) => formatDate(r.invoice_date) },
                   { key: 'due_date', header: 'Due', render: (r) => <DueDate value={r.due_date} /> },
+                  { key: 'risk', header: 'Risk', render: (r) => <RiskBadge level={r.risk_level} score={r.risk_score} /> },
                   { key: 'total_amount', header: 'Total', align: 'right', render: (r) => <span className="font-bold">{formatMoney(r.total_amount, r.currency)}</span> },
                   {
                     key: 'created_at',

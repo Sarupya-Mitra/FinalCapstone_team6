@@ -10,10 +10,27 @@ from agent.client import AIAgentError, chat_completion
 from tests.conftest import FakeConnection
 
 
+class TelemetryConnection(FakeConnection):
+    """FakeConnection that hides the per-connection SET timeouts."""
+
+    def cursor(self):
+        cursor = super().cursor()
+        execute = cursor.execute
+
+        def run(query, params=None):
+            if query.lstrip().startswith("SET "):
+                self.timeouts_set = True
+                return
+            execute(query, params)
+
+        cursor.execute = run
+        return cursor
+
+
 @pytest.fixture
 def telemetry_db(monkeypatch):
     """Enable telemetry and capture its SQL on one FakeConnection."""
-    conn = FakeConnection()
+    conn = TelemetryConnection()
     monkeypatch.setattr(telemetry.settings, "AI_TELEMETRY_ENABLED", True)
     monkeypatch.setattr(telemetry, "get_connection_db", lambda: conn)
     return conn
@@ -61,6 +78,7 @@ def test_run_groups_steps_and_rolls_up_totals(telemetry_db):
 
     assert run_id == 7
     assert telemetry.current_run_id() is None
+    assert telemetry_db.timeouts_set  # telemetry never waits long on locks
     sql = [q for q, _ in telemetry_db.executed]
     assert sql[0].startswith("INSERT INTO agent_runs")
     assert telemetry_db.executed[0][1][:2] == (42, "extraction")

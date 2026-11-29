@@ -19,6 +19,7 @@ from app.routers.auth import require_role
 from app.core.config import UPLOAD_DIR,MAX_FILE_SIZE,ALLOWED_EXTENSIONS,BASE_DIR
 from app.services.pdf_storage import (compress_pdf, upload_pdf, load_pdf,
                                       load_invoice_pdf_for_viewing, inline_pdf_response)
+from agent.tools import assess_invoice
 from agent import (your_ai_agent, review_invoice_with_ai, AIAgentError,
                    AI_PROVIDER, AI_MODEL)
 
@@ -1234,6 +1235,15 @@ def correct_invoice(
                 )
             )
 
+            # PO number typed by the clerk (manual entry or a correction):
+            # same auto-link rule as AI extraction. Omitted = unchanged.
+            if correction.po_reference is not None:
+                apply_po_reference(
+                    cursor,
+                    invoice_id,
+                    correction.po_reference
+                )
+
             # --------------------------------------------
             # STEP 6: Fetch existing invoice items
             # --------------------------------------------
@@ -1850,28 +1860,17 @@ def submit_invoice(
                     )
 
             # -----------------------------------------
-            # STEP 8: Store checks in invoice_checks
+            # STEP 8: Run the verification controls
+            # (vendor, PO / three-way match, semantic
+            # duplicates, anomalies, authenticity),
+            # score the risk and store all checks
             # -----------------------------------------
 
-            for check in all_checks:
-
-                cursor.execute(
-                    """
-                    INSERT INTO invoice_checks (
-                        invoice_id,
-                        check_type,
-                        result,
-                        details
-                    )
-                    VALUES (%s, %s, %s, %s)
-                    """,
-                    (
-                        invoice_id,
-                        check["check_type"],
-                        check["result"],
-                        check["details"]
-                    )
-                )
+            all_checks, risk = assess_invoice(
+                cursor,
+                invoice_id,
+                all_checks
+            )
 
             # -----------------------------------------
             # STEP 9: Determine final invoice status
@@ -1928,7 +1927,14 @@ def submit_invoice(
                     1 for check in all_checks
                     if check["result"] == "warning"
                 ),
-                "checks": all_checks
+                "checks": all_checks,
+                "risk": {
+                    "score": risk["score"],
+                    "level": risk["level"],
+                    "review_tier": risk["review_tier"],
+                    "summary": risk["summary"],
+                    "factors": risk["factors"]
+                }
             }
 
     except HTTPException:

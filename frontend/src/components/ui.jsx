@@ -153,6 +153,13 @@ const STATUS_TONES = {
   received: 'bg-[#f0fdf4] text-[#166534]',
   closed: 'bg-surface-strong text-muted',
   cancelled: 'bg-surface-strong text-muted line-through',
+  // risk levels and review tiers
+  low: 'bg-[#f0fdf4] text-[#166534]',
+  medium: 'bg-[#fffbeb] text-[#92400e]',
+  high: 'bg-[#fdf2f2] text-error',
+  standard: 'bg-[#f0fdf4] text-[#166534]',
+  detailed: 'bg-[#fffbeb] text-[#92400e]',
+  escalated: 'bg-[#fdf2f2] text-error',
   // vendor verification
   verified: 'bg-[#f0fdf4] text-[#166534]',
   unverified: 'bg-[#fffbeb] text-[#92400e]',

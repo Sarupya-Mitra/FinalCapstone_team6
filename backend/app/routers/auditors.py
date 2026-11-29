@@ -3,7 +3,7 @@ from typing import Optional, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.db.database import get_connection_db
+from app.db.database import fetch_all_dicts, get_connection_db
 from app.routers.auth import require_role
 from app.services.pdf_storage import load_invoice_pdf_for_viewing, inline_pdf_response
 
@@ -164,7 +164,14 @@ def get_auditor_invoice_details(
                     duplicate_of_invoice_id,
                     uploaded_by_clerk_id,
                     created_at,
-                    updated_at
+                    updated_at,
+                    risk_score,
+                    risk_level,
+                    review_tier,
+                    po_id,
+                    po_reference,
+                    (SELECT p.po_number FROM purchase_orders p
+                      WHERE p.po_id = invoices.po_id) AS po_number
                 FROM invoices
                 WHERE invoice_id = %s
                 AND status IN (
@@ -239,6 +246,8 @@ def get_auditor_invoice_details(
                     check_type,
                     result,
                     details,
+                    evidence,
+                    source,
                     checked_at
                 FROM invoice_checks
                 WHERE invoice_id = %s
@@ -361,13 +370,28 @@ def get_auditor_invoice_details(
             # STEP 7: Return complete invoice details
             # -----------------------------------------
 
+            # Every risk assessment, newest first (audit trail of scoring)
+            cursor.execute(
+                """
+                SELECT score, level, review_tier, factors, summary,
+                       rules_version, created_at
+                FROM risk_assessments
+                WHERE invoice_id = %s
+                ORDER BY created_at DESC, assessment_id DESC
+                """,
+                (invoice_id,)
+            )
+            risk_history = fetch_all_dicts(cursor)
+
             return {
                 "invoice": invoice,
                 "items": items,
                 "checks": checks,
                 "corrections": corrections,
                 "extractions": extractions,
-                "approvals": approvals
+                "approvals": approvals,
+                "risk": risk_history[0] if risk_history else None,
+                "risk_history": risk_history
             }
 
     finally:

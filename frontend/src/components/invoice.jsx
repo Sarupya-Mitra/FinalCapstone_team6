@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { vendorsApi } from '../api/endpoints'
 import {
   CHECK_LABELS,
+  REVIEW_TIER_LABELS,
   fieldLabel,
   formatBytes,
   formatDate,
@@ -105,6 +106,16 @@ export function InvoiceSummary({ invoice, vendorName }) {
         ['Uploaded', formatDateTime(invoice.created_at)],
         ['Last updated', formatDateTime(invoice.updated_at)],
         [
+          'Purchase order',
+          invoice.po_number
+            ? invoice.po_reference && invoice.po_reference !== invoice.po_number
+              ? `${invoice.po_number} (invoice quotes ${invoice.po_reference})`
+              : invoice.po_number
+            : invoice.po_reference
+              ? `Not linked (invoice quotes ${invoice.po_reference})`
+              : 'None',
+        ],
+        [
           'Duplicate of',
           invoice.duplicate_of_invoice_id ? (
             <span className="text-error font-normal">Invoice #{invoice.duplicate_of_invoice_id}</span>
@@ -168,26 +179,101 @@ const CHECK_ICON = {
   ),
 }
 
+const RESULT_RANK = { fail: 0, warning: 1, pass: 2 }
+
 export function ChecksList({ checks }) {
   if (!checks?.length) {
     return <EmptyState title="No checks yet">Validation checks run when the clerk submits the invoice.</EmptyState>
   }
+  // Failures first, then warnings; rule checks before AI advisory ones.
+  const sorted = [...checks].sort(
+    (a, b) =>
+      (RESULT_RANK[a.result] ?? 3) - (RESULT_RANK[b.result] ?? 3) ||
+      (a.source === 'ai') - (b.source === 'ai')
+  )
   return (
     <ul className="border border-hairline divide-y divide-hairline bg-canvas">
-      {checks.map((c, i) => (
+      {sorted.map((c, i) => (
         <li key={c.check_id ?? i} className="flex gap-4 px-5 py-4">
           <span className="mt-0.5 shrink-0">{CHECK_ICON[c.result]}</span>
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-3">
               <p className="text-title-sm">{CHECK_LABELS[c.check_type] || humanize(c.check_type)}</p>
               <StatusBadge status={c.result} />
+              {c.source === 'ai' && <StatusBadge status="ai" label="AI advisory" />}
             </div>
             {c.details && <p className="mt-1 text-body-sm text-body break-words">{c.details}</p>}
+            {c.evidence && Object.keys(c.evidence).length > 0 && (
+              <details className="mt-2">
+                <summary className="caption text-muted cursor-pointer select-none hover:text-ink">Evidence</summary>
+                <pre className="mt-2 p-3 bg-surface-soft text-[12px] leading-snug overflow-x-auto whitespace-pre-wrap break-words">
+                  {JSON.stringify(c.evidence, null, 2)}
+                </pre>
+              </details>
+            )}
             {c.checked_at && <p className="mt-1 caption text-muted-soft">{formatDateTime(c.checked_at)}</p>}
           </div>
         </li>
       ))}
     </ul>
+  )
+}
+
+/* ---------------------------------------------------------------- Risk */
+
+export function RiskBadge({ level, score }) {
+  if (!level) return <span className="text-muted">Not scored</span>
+  return <StatusBadge status={level} label={`${level} · ${score}`} />
+}
+
+// Risk assessment: score, review tier and the checks that contributed points.
+export function RiskPanel({ risk }) {
+  if (!risk) {
+    return (
+      <div className="border border-hairline bg-surface-soft p-6">
+        <p className="label-upper text-muted">Risk</p>
+        <p className="mt-2 text-body-sm text-muted">This invoice was submitted before risk scoring existed.</p>
+      </div>
+    )
+  }
+  const bar = { low: 'bg-[#166534]', medium: 'bg-warning', high: 'bg-error' }[risk.level]
+  return (
+    <div className="border border-hairline bg-canvas p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <p className="label-upper text-muted">Risk</p>
+          <StatusBadge status={risk.level} />
+          <StatusBadge status={risk.review_tier} label={REVIEW_TIER_LABELS[risk.review_tier]} />
+        </div>
+        <p className="text-display-sm font-bold tabular-nums">
+          {risk.score}
+          <span className="text-body-md font-light text-muted">/100</span>
+        </p>
+      </div>
+      <div className="mt-3 h-1.5 bg-surface-strong" aria-hidden>
+        <div className={`h-full ${bar}`} style={{ width: `${Math.max(2, risk.score)}%` }} />
+      </div>
+      {risk.summary && <p className="mt-4 text-body-md">{risk.summary}</p>}
+      {risk.factors?.length > 0 && (
+        <ul className="mt-4 space-y-2">
+          {risk.factors.map((f, i) => (
+            <li key={i} className="flex gap-3 text-body-sm">
+              <span className="w-10 shrink-0 text-right font-bold tabular-nums">+{f.points}</span>
+              <span className="min-w-0">
+                <span className="font-bold">{CHECK_LABELS[f.check_type] || humanize(f.check_type)}</span>{' '}
+                <span className="text-muted">({f.result})</span> {f.reason}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {risk.rules_version && (
+        <p className="mt-4 caption text-muted-soft">
+          Deterministic rules {risk.rules_version}
+          {risk.created_at && ` · ${formatDateTime(risk.created_at)}`}. AI advisory checks never add points.
+        </p>
+      )}
+    </div>
   )
 }
 

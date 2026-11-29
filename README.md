@@ -138,6 +138,27 @@ The sample data is fictional and covers the test scenarios from the spec:
 
 `sample_data/pdfs/procurement/` holds invoices to upload that each trigger one PO, GRN or vendor check. `manifest.json` says what each one should trigger, e.g. a price above the PO price, a short delivery, rejected goods, a bank account that differs from the vendor record, or an unverified vendor. Regenerate them with `python sample_data/create_procurement_samples.py`. The PO and vendor data both come from `sample_data/procurement_data.py`.
 
+### Verification checks and risk score (on submit)
+
+When a clerk submits an invoice, the backend runs these deterministic controls in `backend/agent/tools/`, using plain Python and raw SQL:
+
+| Check | What it compares |
+|---|---|
+| Vendor verification | Vendor master status, plus the bank account, tax ID, email domain and name printed on the PDF |
+| PO match | Invoice lines vs the linked PO: item, quantity (including earlier invoices on the same PO) and price, with a 2% tolerance |
+| Three-way match | Billed quantity vs goods **accepted** (received minus rejected) on the GRNs |
+| Possible duplicate | Same vendor and total within 30 days, with matching line items or a similar invoice number |
+| Unusual amount or pattern | Price rises vs the last approved price, outlier totals, bursts of invoices, future dates, round lump sums |
+| Document authenticity | PDF editing tools, edits after creation, incremental saves, JavaScript, embedded files |
+
+Each result is stored with its evidence. The results add up to a 0-100 risk score with a review tier:
+
+- **low**: standard review
+- **medium**: detailed review
+- **high**: escalated review
+
+Approvers see invoices riskiest first. AI advisory checks never change the score. All thresholds are in `agent/tools/rules.py`.
+
 ## Required SQL demonstrations
 
 ```bash

@@ -6,6 +6,7 @@ import {
   ChecksList,
   HistoryTimeline,
   InvoiceSummary,
+  RiskPanel,
   ItemsTable,
   VendorName,
   checkCounts,
@@ -55,7 +56,7 @@ export default function ApprovalDetailPage() {
       </Container>
     )
 
-  const { invoice, items, checks } = detail.data
+  const { invoice, items, checks, risk } = detail.data
   const counts = checkCounts(checks)
   const latestExtraction = history.data?.extractions?.at(-1)
   const corrections = history.data?.corrections || []
@@ -87,7 +88,11 @@ export default function ApprovalDetailPage() {
         <div className="pt-10">
           <StatRow>
             <Stat label="Invoice total" value={formatMoney(invoice.total_amount, invoice.currency)} />
-            <Stat label="Checks passed" value={`${counts.pass}/${checks.length}`} tone={counts.fail ? undefined : 'success'} />
+            <Stat
+              label="Risk score"
+              value={risk ? `${risk.score}/100` : '—'}
+              tone={risk?.level === 'high' ? 'error' : risk?.level === 'low' ? 'success' : undefined}
+            />
             <Stat label="Checks failed" value={counts.fail} tone={counts.fail ? 'error' : undefined} />
             <Stat label="Clerk corrections" value={history.loading ? '…' : corrections.length} />
           </StatRow>
@@ -95,11 +100,21 @@ export default function ApprovalDetailPage() {
 
         <div className="grid lg:grid-cols-[1fr_400px] gap-10 items-start">
           <div className="min-w-0">
-            {counts.fail > 0 && (
-              <Alert tone="error" className="mt-10" title={`${counts.fail} validation check${counts.fail > 1 ? 's' : ''} failed`}>
-                Look at the Checks tab before you decide.
+            {risk?.review_tier === 'escalated' ? (
+              <Alert tone="error" className="mt-10" title="Escalated review">
+                High-risk invoice. Check every failed control and its evidence in the Checks tab before deciding.
               </Alert>
+            ) : (
+              counts.fail > 0 && (
+                <Alert tone="error" className="mt-10" title={`${counts.fail} validation check${counts.fail > 1 ? 's' : ''} failed`}>
+                  Look at the Checks tab before you decide.
+                </Alert>
+              )
             )}
+
+            <Section title="Risk assessment">
+              <RiskPanel risk={risk} />
+            </Section>
 
             <Section title="Invoice details">
               <div className="bg-surface-soft p-6">
