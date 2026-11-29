@@ -1,180 +1,172 @@
 # FinalCapstone_team6 — AI-Powered Invoice Processing & Approval
 
-This repo is the team project for EY Capstone Project 06. It has a React frontend, a FastAPI backend and a PostgreSQL database.
-This README covers the **database setup**. You create the database, all of its tables and some fictional sample rows with one command.
+EY Capstone Project 06, extended into an **agentic AI** accounts-payable system. It has a React frontend, a FastAPI backend, PostgreSQL, and LangGraph agents with switchable LLM providers.
 
-## Project layout
+Clerks upload invoices as PDFs or as photos and scans. The AI reads them, and deterministic controls check them against purchase orders, goods receipts, the vendor master, past invoices and the company's policies. A review agent investigates the findings and briefs the approver, and invoices are routed by risk to a human who makes the decision. Admins pay approved invoices and run the portal, and auditors can trace every step.
 
-```
-backend/
-  database.py      # Connects to PostgreSQL (SQLAlchemy engine, SessionLocal, Base, get_db)
-  models.py        # Table definitions (SQLAlchemy ORM)
-  init_db.py       # Creates the database and tables, then inserts sample data
-  sql/queries.sql  # The SQL queries the spec asks us to demonstrate
-  requirements.txt
-  .env.example     # Template for your local backend/.env (do not commit .env)
-frontend/
-```
+## Contents
+
+- [What it does](#what-it-does)
+- [Prerequisites](#prerequisites) · [Setup](#setup) · [Running the app](#running-the-app) · [Testing](#testing)
+- How it works: [AI provider](#ai-provider-switch) · [Checks and risk](#verification-checks-and-risk-score-on-submit) · [Policies (RAG)](#procurement-policies-rag) · [Review agent](#agentic-review-langgraph) · [OCR](#scanned-invoices-and-photos-ocr) · [Admin portal](#admin-portal) · [Assistant](#finance-assistant) · [Observability](#observability)
+- [Data model](#data-model) · [Sample data](#sample-data) · [SQL demonstrations](#required-sql-demonstrations) · [Project layout](#project-layout) · [Troubleshooting](#troubleshooting)
+
+## What it does
+
+| Role | Main pages |
+|---|---|
+| **Clerk** | Upload a PDF or photo; AI extraction (OCR for scans); review and correct; link the PO and cost center; submit. Also maintains vendors, purchase orders and goods receipts |
+| **Approver** | Approval queue sorted by risk; per invoice: checks with evidence, risk score, the agent's briefing and its trace; approve or reject (escalated invoices need a justification); verify or suspend vendors |
+| **Auditor** | Every invoice's full trail (corrections, AI runs, checks, decisions, agent trace); read-only insights: dashboard, audit log, escalations, budgets, AI performance |
+| **Admin** | Dashboard and analytics, payments, budgets and cost centers, users, control settings, audit log, AI observability |
+| **Everyone** | The **finance assistant** (ask questions in plain language) and the **Policies** page (search the procurement policies) |
+
+Demo logins (password `Password@123`): `anita.clerk@example.com`, `rahul.approver@example.com`, `meera.auditor@example.com`, `admin@example.com`. The login page has one-click buttons for them in development.
 
 ## Prerequisites
 
-- **PostgreSQL 14 or later** running on `localhost:5432`.
-  - On Windows, open `services.msc` and start **postgresql-x64-16**. You can also run `net start postgresql-x64-16` from an *Administrator* terminal.
-- **Python 3.10 or later**
+- **PostgreSQL 14 or later** on `localhost:5432`. On Windows, start the **postgresql-x64-16** service (`services.msc`, or `net start postgresql-x64-16` as Administrator).
+- **Python 3.10 or later**, and **Node.js 18 or later** for the frontend.
+- **An LLM.** The default is local: install [Ollama](https://ollama.com) and run `ollama pull llama3.2:3b`. OpenRouter or Azure AI Foundry work instead; see [AI provider](#ai-provider-switch).
+- **Tesseract OCR**, for scanned invoices and photos. On Windows use the UB Mannheim installer; it must be on `PATH`, or set `TESSERACT_CMD`. Without Tesseract, PDFs with a text layer still work.
+- **Internet on the first run.** `init_db.py` downloads the local embedding model, about 130 MB, once into `backend/.cache`.
 
 ## Setup
 
 ```bash
-# 1. Go to the backend folder
 cd backend
-
-# 2. (Recommended) Create and activate a virtual environment
 python -m venv .venv
-.venv\Scripts\activate          # Windows
-# source .venv/bin/activate     # macOS/Linux
-
-# 3. Install the dependencies
+.venv\Scripts\activate            # Windows   (source .venv/bin/activate on macOS/Linux)
 pip install -r requirements.txt
 
-# 4. Set up your connection details
-copy .env.example .env          # Windows  (cp on macOS/Linux)
-#    Edit .env and set DB_PASSWORD to your local postgres password.
-#    The team's default local setup uses: DB_NAME=invoice_processing, DB_PASSWORD=Admin@123
-#    backend/.env is the ONLY env file for the backend: it also holds the
-#    AI settings (there is no backend/agent/.env). Pick the LLM with AI_PROVIDER:
-#    local (Ollama/LM Studio, no key), openrouter, or foundry (Azure AI Foundry).
+copy .env.example .env            # Windows   (cp on macOS/Linux)
+#   Edit .env: set DB_PASSWORD (team default: DB_NAME=invoice_processing, DB_PASSWORD=Admin@123)
+#   and a long random JWT_SECRET_KEY (32+ characters).
+#   backend/.env is the ONLY env file for the backend; all AI settings live there too.
 
-# 5. Create the database and tables, and insert the sample data
-python init_db.py
+python init_db.py                 # database, tables, migrations, all sample data
 ```
 
-`init_db.py` also applies the raw-SQL migrations in `backend/sql/migrations/`. After pulling new code, run `python migrate.py` to apply only the new ones (`python migrate.py --status` lists them). Never edit a migration that has already been shared; add a new numbered file instead.
+`init_db.py` does the following:
 
-You do **not** need to create the `invoice_processing` database by hand. `init_db.py` connects to the default `postgres` database and creates it if it is missing.
+- creates the `invoice_processing` database if it is missing,
+- creates the base tables,
+- applies the raw-SQL migrations in `backend/sql/migrations/`,
+- seeds users, vendors, purchase orders and goods receipts, policies, departments and budgets.
 
-Expected output:
-
-```
-Created database 'invoice_processing'.
-Connected: PostgreSQL 16.x
-Tables ready: approvers, auditors, clerks, extraction_runs, invoice_approvals, invoice_checks, invoice_corrections, invoice_files, invoice_items, invoices, vendors
-  vendors              3 rows
-  invoices             7 rows
-  ...
-Seed data inserted.
-```
-
-### Re-running
+It is safe to run again.
 
 | Command | Effect |
 |---|---|
-| `python init_db.py` | Safe to run again. It creates any missing tables and inserts the sample data only when the tables are empty. |
-| `python init_db.py --reset` | **Deletes all tables and data**, then recreates the tables and inserts the sample data again. |
-| `python init_db.py --no-seed` | Creates the tables without any sample data. |
+| `python init_db.py` | Creates anything missing; inserts sample data only into empty tables. Never overwrites data edited in the app |
+| `python init_db.py --reset` | **Deletes all tables and data**, then rebuilds everything |
+| `python init_db.py --no-seed` | Tables and migrations only, no sample data |
+| `python migrate.py` | After pulling new code: applies only new migrations (`--status` lists them) |
 
-## Using the connection in FastAPI
+Never edit a migration that has already been shared. Add a new numbered file instead.
 
-```python
-from fastapi import Depends
-from sqlalchemy.orm import Session
-from database import get_db
-from models import Vendor
+## Running the app
 
-@app.get("/vendors")
-def list_vendors(db: Session = Depends(get_db)):
-    return db.query(Vendor).all()
+```bash
+# Terminal 1: backend API on http://127.0.0.1:8000  (interactive docs at /docs)
+cd backend
+.venv\Scripts\activate
+uvicorn app.main:app --reload
+
+# Terminal 2: frontend on http://localhost:5173
+cd frontend
+npm install
+npm run dev
 ```
 
-## Data model
+In development, Vite proxies every `/api/*` request to the backend, so no CORS setup is needed. If the backend runs elsewhere, set `VITE_BACKEND_URL` in `frontend/.env.local` (see `frontend/.env.example`).
 
-```
-vendors 1───* invoices 1───* invoice_items
-                  │  1───* invoice_checks
-                  │  1───* extraction_runs      (raw AI output, never overwritten)
-                  │  1───* invoice_corrections  (clerk edits: old → new value)
-                  │  1───* invoice_approvals    (human decisions, append-only)
-                  │  1───1 invoice_files        (compressed PDF bytes, <= 1 MB)
-                  └── duplicate_of_invoice_id → invoices (self-reference for flagged duplicates)
+## Testing
+
+```bash
+cd backend
+pytest              # ~390 unit tests: no database or AI needed, ~20 s
+pytest e2e_tests    # 27 end-to-end tests against a real PostgreSQL database, ~30 s
 ```
 
-| Table | Purpose |
-|---|---|
-| `clerks` / `approvers` | Login accounts for the two active roles (argon2-hashed passwords). |
-| `auditors` | Login accounts for the read-only auditor role (trace extraction, corrections and decisions). No API endpoints use it yet. |
-| `vendors` | Vendor master records: name (unique), contact reference, tax id and an active flag. |
-| `invoices` | One row per uploaded PDF. Stores the source file reference (`file_path`, `original_filename`, `file_size_bytes`) separately from the current verified fields (number, dates, subtotal, tax, total). Also stores `status` and `is_verified`. |
-| `invoice_items` | Line items. `line_total` is the amount printed on the document. The app recalculates `quantity × unit_price` itself. |
-| `invoice_checks` | Results of the rule-based checks: `duplicate`, `line_total`, `invoice_total`, `missing_field` and `text_readable`. Each result is `pass`, `fail` or `warning`. |
-| `extraction_runs` | Each AI extraction attempt: the JSON it returned, provider, model, status (`success`/`partial`/`failed`/`no_text`/`timeout`/`rate_limited`), any error and how long it took. |
-| `invoice_corrections` | Audit trail of clerk corrections. The original AI value stays in `extraction_runs`. |
-| `invoice_approvals` | Approver decisions (`approved`/`rejected`), each with a required note. |
-| `invoice_files` | The uploaded PDF itself, compressed with PyMuPDF and stored as `BYTEA`. A CHECK constraint caps it at 1 MB. |
+**Unit tests** (`tests/`) replace the database with a fake connection. They cover every router, control, the review graph (with a scripted model), RAG, OCR, the assistant and the admin backend.
 
-Constraints the database enforces:
+**End-to-end tests** (`e2e_tests/`):
 
-- **Duplicates:** a partial unique index makes `(vendor_id, invoice_number)` unique among non-duplicate invoices. A re-uploaded duplicate is still saved as its own row, with `duplicate_of_invoice_id` pointing at the original. The original row is never overwritten.
-- **Allowed values:** CHECK constraints limit statuses, check types and decisions to known values. They also reject negative amounts and zero or negative quantities.
-- **Foreign keys:** vendors that have invoices cannot be deleted. Invoices that have approvals cannot be deleted.
+- **Their own database:** they build a separate database, `invoice_processing_e2e`, which is dropped and rebuilt each run. Your development database is never touched.
+- **Real pipeline:** they run real invoices through the real API, migrations, seeds, controls, OCR, policy search, payments and audit log. Only the LLM is replaced, by a stand-in that returns each sample invoice's known values, so results are repeatable.
+- **Coverage:** the full upload → extraction → checks → approval → payment path, every control's scenario, escalation, scanned photos, settings, the permission matrix and analytics.
+- **Cleanup:** uploaded files are deleted afterwards.
 
-## Sample data
+The scanned-photo test needs Tesseract and is skipped without it.
 
-The sample data is fictional and covers the test scenarios from the spec:
+---
 
-| # | Vendor | Invoice | Scenario | Status |
-|---|---|---|---|---|
-| 1 | Acme Office Supplies | INV-1001 | Valid invoice, all checks pass | approved |
-| 2 | Acme Office Supplies | INV-1002 | **Line-total mismatch** (50 × 1.20 printed as 65.00) | discrepancy |
-| 3 | Acme Office Supplies | INV-1002 | **Duplicate invoice number** for the same vendor | discrepancy |
-| 4 | Nimbus Cloud Services | NCS-2026-077 | **Missing tax and total** | discrepancy |
-| 5 | Nimbus Cloud Services | NCS-2026-078 | Valid, waiting for the approver | pending_approval |
-| 6 | BlueRiver Logistics | BRL-5531 | **Clerk corrected** the AI-read date, then the approver rejected it with a note | rejected |
-| 7 | BlueRiver Logistics | — | **Scanned or unreadable PDF**: no text, needs manual entry | uploaded |
+## How it works
 
-> The `file_path` values (`uploads/invoice_000N.pdf`) are placeholder references. The sample PDFs are not included yet.
+### AI provider switch
+
+Pick the LLM in `backend/.env` without code changes:
+
+```
+AI_PROVIDER=local        # local (Ollama / LM Studio, no key) | openrouter | foundry (Azure AI Foundry)
+```
+
+All three speak the OpenAI chat-completions protocol, so `agent/client.py` and the LangChain factory `agent/llm.py` only switch the URL, model and auth header.
+
+For Foundry, set `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY` and `FOUNDRY_MODEL` (your deployment name). Use the v1 endpoint `https://<resource>.openai.azure.com/openai/v1`, or a deployment URL together with `FOUNDRY_API_VERSION`. See `.env.example`.
 
 ### Procurement data (purchase orders, GRNs, vendor master data)
 
-`init_db.py` also seeds vendor master data for 7 vendors, 9 purchase orders and their goods received notes (GRNs). It does this with raw SQL from `sample_data/seed_procurement.py`. Running it again is safe: it never overwrites vendor details edited in the app. `INV-1001` is linked to `PO-7781`.
-
-`sample_data/pdfs/procurement/` holds invoices to upload that each trigger one PO, GRN or vendor check. `manifest.json` says what each one should trigger, e.g. a price above the PO price, a short delivery, rejected goods, a bank account that differs from the vendor record, or an unverified vendor. Regenerate them with `python sample_data/create_procurement_samples.py`. The PO and vendor data both come from `sample_data/procurement_data.py`.
+- **Purchase orders and goods received notes (GRNs):** clerks record them. A goods receipt can never accept more than was ordered, and the PO's status follows its receipts.
+- **Vendor master records** hold the address, email domain, payment terms and bank account.
+  - Only the account's last 4 digits and a keyed hash are stored.
+  - Approvers verify or suspend vendors, and changing a vendor's bank account sets it back to unverified.
+- **PO numbers on invoices:** the AI reads the PO number printed on an invoice and links that vendor's matching PO automatically.
+- **Demo data:** `sample_data/procurement_data.py` drives both the seed (7 vendors, 9 POs with GRNs) and the test invoices in `sample_data/pdfs/procurement/`. Each test invoice triggers one check; `manifest.json` says which.
 
 ### Verification checks and risk score (on submit)
 
-When a clerk submits an invoice, the backend runs these deterministic controls in `backend/agent/tools/`, using plain Python and raw SQL:
+On submission, these deterministic controls run in `backend/agent/tools/`, using plain Python and raw SQL:
 
 | Check | What it compares |
 |---|---|
-| Vendor verification | Vendor master status, plus the bank account, tax ID, email domain and name printed on the PDF |
-| PO match | Invoice lines vs the linked PO: item, quantity (including earlier invoices on the same PO) and price, with a 2% tolerance |
-| Three-way match | Billed quantity vs goods **accepted** (received minus rejected) on the GRNs |
-| Possible duplicate | Same vendor and total within 30 days, with matching line items or a similar invoice number |
+| Vendor verification | Vendor master status, plus the bank account, tax ID, email domain and name printed on the document |
+| PO match | Invoice lines vs the linked PO: item, quantity (including earlier invoices on the same PO) and price, within the price tolerance |
+| Three-way match | Billed quantity vs goods **accepted** (received minus rejected) |
+| Possible duplicate | Same vendor and total within 30 days, with matching line items or a similar invoice number (exact duplicates are caught separately) |
 | Unusual amount or pattern | Price rises vs the last approved price, outlier totals, bursts of invoices, future dates, round lump sums |
-| Document authenticity | PDF editing tools, edits after creation, incremental saves, JavaScript, embedded files |
+| Document authenticity | PDF editing tools, edits after creation, incremental saves, JavaScript, embedded files; EXIF editing software for photos |
+| Policy rules | The machine-checkable policy clauses, each citing its clause ([below](#procurement-policies-rag)) |
+| Budget | Whether the invoice takes its cost center past its budget |
+| Basic checks | Missing fields, line totals, invoice total, exact duplicate, readable text |
 
-Each result is stored with its evidence. The results add up to a 0-100 risk score with a review tier:
+Each result is stored with its evidence. The results add up to a **0-100 risk score**:
 
-- **low**: standard review
-- **medium**: detailed review
-- **high**: escalated review
+- **low:** standard review
+- **medium:** detailed review
+- **high:** escalated review
 
-Approvers see invoices riskiest first. AI advisory checks never change the score. All thresholds are in `agent/tools/rules.py`.
+Some findings always mean high risk: a bank account mismatch, a suspended vendor, or an exact duplicate.
+
+AI advisory checks never change the score. Thresholds are admin-editable settings (risk levels, tolerances, budget warning); the defaults are in `agent/tools/rules.py`.
 
 ### Procurement policies (RAG)
 
-Three fictional policies live in `sample_data/policies/`: Accounts Payable, Vendor Management and Procurement. `init_db.py` loads them, splits them into numbered clauses and embeds each clause.
+Three fictional policies live in `sample_data/policies/`: Accounts Payable, Vendor Management and Procurement. They are split into 36 numbered clauses and embedded.
 
-- **Embeddings:** a local model (`fastembed`, `BAAI/bge-small-en-v1.5`, downloaded once to `backend/.cache`). The vectors are stored as `REAL[]` in Postgres, so no pgvector extension is needed.
-- **Search:** cosine similarity in Python, blended with keyword matching. Try it on the **Policies → Ask the policies** page.
-- **Policy rules:** six deterministic rules in `policy_rules` enforce the machine-checkable clauses. Examples:
-  - a purchase order is required above INR 10,000 (AP-POL 3.1)
+- **Embeddings:** a local model (`fastembed`, `BAAI/bge-small-en-v1.5`, no API key), stored as `REAL[]` in Postgres. No pgvector extension is needed.
+- **Search:** cosine similarity in Python, blended with keyword matching. Try it on **Policies → Ask the policies**.
+- **Policy rules:** six deterministic rules in `policy_rules` enforce the machine-checkable clauses:
+  - a PO is required above INR 10,000 (AP-POL 3.1)
   - an unverified vendor is limited to INR 25,000 (VEN-POL 2.2)
   - invoices must be under 90 days old, use an approved currency, match the agreed payment terms, and state tax above INR 5,000
 
-  They run on every submitted invoice and cite the clause text. Auditors can change the thresholds on the Policies page.
-- **Optional AI policy review:** `AI_POLICY_REVIEW_ENABLED=true` additionally asks the LLM to assess the invoice against the retrieved clauses.
-  - It is advisory only: it must cite the supplied clauses, findings that contradict the invoice data are dropped, and it never adds risk points.
-  - It is off by default, because small local models (such as `llama3.2:3b`) misread clauses and amounts. Enable it with a stronger model, e.g. `AI_PROVIDER=foundry`.
-- **Other embedding providers:** switch with `EMBEDDING_PROVIDER=ai_provider` plus `EMBEDDING_MODEL`. After changing the model, re-index with `POST /policies/reindex`.
+  Every finding cites its clause text. Auditors tune the thresholds on the Policies page.
+- **Optional AI policy review:** `AI_POLICY_REVIEW_ENABLED=true` also asks the LLM to assess the invoice against the retrieved clauses.
+  - It is advisory and must cite the supplied clauses. Findings that contradict the invoice data are dropped, and it never scores risk.
+  - It is off by default, because small local models misread clauses and amounts. Enable it with a strong model.
+- **Other embedding models:** `EMBEDDING_PROVIDER=ai_provider` plus `EMBEDDING_MODEL` uses the active AI provider's embeddings. Re-index afterwards with `POST /policies/reindex`.
 
 ### Agentic review (LangGraph)
 
@@ -182,78 +174,134 @@ Submitting an invoice runs the review graph in `backend/agent/graph/review_graph
 
 ```
 verification_agent -> compliance_agent -> risk_assessment -> orchestrator <-> tools -> finalize
-   (vendor, duplicates,  (PO, three-way,    (score, tier)     (LLM: up to 3        (briefing,
-    anomalies, PDF)       policy rules)                         read-only lookups)   escalation)
+  (vendor, duplicates,  (PO, three-way,    (score, tier)     (LLM: up to 3        (briefing,
+   anomalies, document)  policy, budget)                      read-only lookups)   escalation)
 -> standard_review | detailed_review | escalated_review -> persist -> human approval
 ```
 
-**Mandatory controls are graph nodes, not tools.** They always run, and the LLM cannot skip them or change their results.
-
-**The orchestrator (LLM)** sees the findings and decides which lookups help the approver:
-
-- `get_purchase_order_details`, `get_goods_received_notes`, `get_vendor_billing_history`
-- `get_related_invoice`, limited to invoices the controls flagged
-- `search_finance_policy`
-- `escalate_for_review`, which can raise the review level with a reason but never lower it
-
-It writes a short briefing for the approver. The briefing is cleaned up before use:
-
-- bullet points only
-- lines citing a policy clause that was never looked up are removed
-- lines that leak tool calls are removed
-- briefings that claim a decision are rejected
-
-**If the LLM is disabled** (`AGENT_ORCHESTRATOR_ENABLED=false`) or fails, the graph still completes on the deterministic path with a rule-based briefing. `AGENT_MAX_TOOL_CALLS` (default 3) caps the lookups.
-
-**High-risk invoices** (or ones the agent escalates) open an escalation. The approver's decision must include a justification of at least 30 characters (AP-POL 4.2), and the decision resolves the escalation.
-
-**Agent trace:** every step (controls, model calls with tokens, lookups) is recorded. Approvers and auditors see it in the **Agent trace** tab.
-
-**Speed:** with the local `llama3.2:3b`, a submission takes about 60-90 s, and briefings are useful but imperfect. A Foundry model is much faster and more accurate.
+- **Mandatory controls are graph nodes, not tools.** They always run, and the LLM cannot skip them or change their results.
+- **The orchestrator (LLM)** chooses lookups that help the approver, and is only offered the ones that apply to the invoice:
+  - `get_purchase_order_details`, `get_goods_received_notes`, `get_vendor_billing_history`
+  - `get_related_invoice`, limited to invoices the controls flagged
+  - `search_finance_policy`
+  - `escalate_for_review`, which can raise the review level but never lower it
+- **The briefing** it writes for the approver is cleaned before use:
+  - bullet points only
+  - lines citing an unlooked-up clause or leaking tool calls are removed
+  - briefings that claim a decision are rejected
+- **If the LLM is off** (`AGENT_ORCHESTRATOR_ENABLED=false`) **or fails,** the graph still completes with a rule-based briefing.
+- **Escalated invoices** need an approver justification of at least `min_escalation_note` characters (default 30, AP-POL 4.2), and the decision resolves the escalation.
+- **Agent trace:** every step (controls, model calls with tokens, lookups) is shown in the **Agent trace** tab for approvers and auditors.
+- **Speed:** with the local `llama3.2:3b`, a submission takes about 35-90 s, and briefings are useful but imperfect. A Foundry model is faster and more accurate.
 
 ### Scanned invoices and photos (OCR)
 
 Clerks can upload a **PDF or a photo/scan** (JPG, PNG, TIFF).
 
-- **Images** are rotated upright from their EXIF tag, downscaled to about 200 dpi A4 and converted to PDF. Storage, viewing and extraction then work the same as for PDFs. The original image is kept for audit, and re-uploading the same photo is detected as a duplicate.
+- **Images** are rotated upright from their EXIF tag, downscaled to about 200 dpi A4 and converted to PDF. Storage, viewing and extraction then work the same as for PDFs. The original image is kept, and re-uploading the same photo is detected as a duplicate.
 - **Reading order** (`app/services/document_reader.py`), page by page:
   1. the PDF text layer
-  2. **Tesseract OCR** at 300 dpi, with word confidence; a low-confidence page is retried on a de-speckled image
-  3. optionally a **vision model**, for pages whose OCR confidence is below `OCR_MIN_CONFIDENCE`
-- **Stored text:** the text that was read, and how, is stored in `invoice_document_text`. The verification controls use it, so the bank account, tax ID and email checks also work on scans.
-- **Photo authenticity:** for photos, the check inspects the image's EXIF data for editing software.
-- **Install:** Tesseract (Windows: the UB Mannheim installer) must be on `PATH`, or set `TESSERACT_CMD`. Add languages with `OCR_LANGUAGES=eng+hin`.
-- **Vision fallback:** `VISION_ENABLED=true` plus a vision model, e.g. `ollama pull qwen2.5vl:3b` and `VISION_MODEL=qwen2.5vl:3b`, or a Foundry vision deployment.
+  2. **Tesseract OCR** at 300 dpi, after deskewing and erasing table borders (`app/services/image_cleanup.py`), with word confidence; a low-confidence page is retried on a de-speckled image
+  3. optionally a **vision model** for pages OCR cannot read: `VISION_ENABLED=true` plus `VISION_MODEL`, e.g. `ollama pull qwen2.5vl:3b`
+
+  Erasing borders matters because Tesseract otherwise drops quantities from table rows.
+- **Stored text:** the text that was read, and how, is stored in `invoice_document_text`. The bank account, tax ID and email checks therefore also work on scans.
+- **What the clerk sees:** how the text was read and its confidence, with a warning when a scan was hard to read.
 - **Test scans:** `python sample_data/create_scanned_samples.py` writes them to `sample_data/scans/` (clean scan, tilted phone photo, fax copy, PNG, sideways photo).
 
 ### Admin portal
 
-A fourth role, **admin**, runs the portal. Demo login: `admin@example.com` / `Password@123`. **Auditors** get read-only access to the same insight pages.
-
 | Page | What it does |
 |---|---|
-| Dashboard | Approved and pending spend, approvals, escalations, cycle time; spend by month and by vendor; where controls fail; risk mix; payables aging |
+| Dashboard | Approved and pending spend, approvals, escalations, cycle time; spend by month and vendor; where controls fail; risk mix; payables aging |
 | Payments | Approved invoices are scheduled and paid only to the vendor's **registered** account (AP-POL 5.2), only for verified vendors, and never twice |
-| Budgets | Departments, cost centers and FY budgets (April to March), shown as budget vs actual |
-| Users | Create users of any role, deactivate (takes effect immediately, even for signed-in users), reset passwords. Emails are unique across all roles |
-| Vendors | Read-only vendor list. Clerks maintain vendor details and approvers verify them |
-| Oversight | **Audit log** of every write request and refused attempt (who, what, which record, result), plus escalations and how they were resolved |
-| AI & controls | Runs, latency (p50/p95), tokens, cost and failures per task and model; **extraction accuracy** per field; editable control thresholds |
+| Budgets | Departments, cost centers and fiscal-year budgets (April to March), budget vs actual |
+| Users | Create users of any role, deactivate (takes effect immediately, even for signed-in users), reset passwords. Emails are unique across roles |
+| Vendors | Read-only. Clerks maintain vendor details and approvers verify them (segregation of duties) |
+| Oversight | **Audit log** of every write request and refused attempt; escalations and how they were resolved |
+| AI & controls | AI observability, extraction accuracy, editable control thresholds |
 
-- **Budget check:** invoices are charged to a cost center, inherited from their PO or chosen by the clerk. A new `budget` check warns when an invoice would take its cost center past `budget_warning_pct` or over budget.
-- **Extraction feedback:** when a clerk submits an invoice, what the AI extracted is compared with what the clerk submitted, field by field. This powers the accuracy figures.
-- **Editable settings:** risk levels, PO price and quantity tolerances, the budget warning level and the minimum escalation note live in `system_settings`. Admins edit them in the portal, with bounds checked. The controls read them at run time and fall back to the code defaults.
-- **Audit log:** `app/services/audit.py` records every write request through one middleware. Endpoints can add details, and passwords and bank numbers are never logged.
+Auditors see the insight pages read-only.
+
+- **Cost centers:** invoices are charged to a cost center, taken from their PO or chosen by the clerk.
+- **Extraction feedback:** on submission, the AI's extracted values are compared with what the clerk submitted, field by field. This powers the accuracy figures.
 
 ### Finance assistant
 
 The **Ask the assistant** button on every page answers questions such as "Which high-risk invoices are waiting for my approval?", "Why is BRI-301 flagged?" or "How much have we spent with Bright Office Supplies?".
 
-- **Fixed lookups only:** the model never writes SQL. It can only call a fixed set of read-only, parameterised lookups.
+- **Fixed lookups only:** the model never writes SQL. It can only call fixed, read-only, parameterised lookups (`agent/assistant.py`).
 - **Scoped to the user:** a clerk only sees their own invoices.
-- **Grounded answers:** invoice numbers in a question are looked up before the model answers, so it can't make up a reason.
-- **Read-only:** requests to approve, pay or edit get a read-only reply that points to the right page, without calling the model.
+- **Grounded answers:** invoice numbers in a question are looked up before the model answers.
+- **Read-only:** requests to approve, pay or edit get a read-only reply without calling the model.
 - **Sources:** every answer lists the lookups it used.
+
+### Observability
+
+- **`agent_runs` / `agent_steps`:** every LLM call and tool call is recorded with tokens, latency, cost and status (never prompts or invoice contents). The trace survives even if a business transaction is rolled back.
+- **Audit log:** `app/services/audit.py` writes every write request to `audit_log` through one middleware. Passwords and bank numbers are never logged.
+- **AI & controls page:** shows runs, p50/p95 latency, tokens, cost and failures per task and model.
+- **Cost:** set `AI_COST_INPUT_PER_1M_TOKENS` / `AI_COST_OUTPUT_PER_1M_TOKENS` for a paid provider.
+
+---
+
+## Data model
+
+The original tables are created by `models.py`. Everything added since lives in numbered raw-SQL migrations (`backend/sql/migrations/`).
+
+```
+vendors 1──* invoices 1──* invoice_items / invoice_checks / extraction_runs / invoice_corrections / invoice_approvals
+   │            │  1──1 invoice_files (compressed PDF) · invoice_original_files (upload on disk) · invoice_document_text
+   │            │  *──1 purchase_orders 1──* purchase_order_items ──* grn_items *──1 goods_received_notes
+   │            │  *──1 cost_centers *──1 departments;  budgets per cost center + fiscal year
+   │            └─ risk_assessments · escalations · payments · extraction_feedback
+   └─ bank account as last4 + keyed hash, verification status
+policy_documents 1──* policy_chunks (embeddings);  policy_rules
+clerks / approvers / auditors / admins (app_users view) · audit_log · agent_runs 1──* agent_steps
+system_settings · assistant_messages · schema_migrations
+```
+
+| Migration | Adds |
+|---|---|
+| 001 | `agent_runs`, `agent_steps` (AI observability) |
+| 002 | Vendor master data, `purchase_orders`, `goods_received_notes`, invoice ↔ PO link, `po_item_receipts` view |
+| 003 | New check types, check evidence and source, invoice risk columns, `risk_assessments` |
+| 004 | Telemetry no longer locks invoice rows (fix) |
+| 005 | `policy_documents`, `policy_chunks`, `policy_rules` |
+| 006 | Agent briefing and investigations, `escalations` |
+| 007 | `source_type`, `invoice_document_text`, how each extraction's text was read |
+| 008 | `admins`, `app_users`, departments, cost centers, budgets, payments, `system_settings`, `audit_log`, `extraction_feedback`, `assistant_messages` |
+| 009 | `budget` check type |
+
+What the database itself enforces:
+
+- **Unique invoices:** `(vendor_id, invoice_number)` is unique among non-duplicate invoices.
+- **Valid values:** CHECK constraints cover statuses, check types, amounts and quantities.
+- **No deletions with history:** vendors with invoices and invoices with approvals or payments cannot be deleted.
+- **Payments:** a payment is paid exactly when it has a paid date.
+- **Goods receipts:** rejected quantities never exceed received quantities.
+
+## Sample data
+
+All of it is fictional. The base sample invoices cover the spec's test scenarios:
+
+| # | Vendor | Invoice | Scenario | Status |
+|---|---|---|---|---|
+| 1 | Acme Office Supplies | INV-1001 | Valid invoice, matched to PO-7781 | approved |
+| 2 | Acme Office Supplies | INV-1002 | **Line-total mismatch** (50 × 1.20 printed as 65.00) | discrepancy |
+| 3 | Acme Office Supplies | INV-1002 | **Duplicate invoice number** for the same vendor | discrepancy |
+| 4 | Nimbus Cloud Services | NCS-2026-077 | **Missing tax and total** | discrepancy |
+| 5 | Nimbus Cloud Services | NCS-2026-078 | Valid, waiting for the approver | pending_approval |
+| 6 | BlueRiver Logistics | BRL-5531 | **Clerk corrected** the AI-read date, then the approver rejected it | rejected |
+| 7 | BlueRiver Logistics | — | **Unreadable PDF**: no text, needs manual entry | uploaded |
+
+Their `file_path` values are placeholders; no PDFs exist for these seed invoices.
+
+Files you can upload yourself:
+
+- `sample_data/pdfs/`: the spec's test invoices
+- `sample_data/pdfs/procurement/`: one invoice per check
+- `sample_data/scans/`: photos and scans for OCR
 
 ## Required SQL demonstrations
 
@@ -263,44 +311,41 @@ psql -U postgres -d invoice_processing -f sql/queries.sql
 
 This runs:
 
-1. Invoices joined with vendors, with each invoice's latest approval status
+1. Invoices with vendors and each invoice's latest approval status
 2. Invoice totals by vendor, with pending counts
-3. Discrepancy list: failed duplicate, missing-field and arithmetic checks
+3. A discrepancy list: failed duplicate, missing-field and arithmetic checks
 
-## Running the app (backend + frontend)
-
-```bash
-# Terminal 1: backend API on http://127.0.0.1:8000
-cd backend
-.venv\Scripts\activate
-uvicorn app.main:app --reload       # backend/.env must define JWT_SECRET_KEY
-
-# Terminal 2: frontend on http://localhost:5173
-cd frontend
-npm install
-npm run dev
-```
-
-The frontend is **React + Vite + Tailwind CSS v4** and follows `DESIGN.md`. In development, Vite proxies every `/api/*` request to the backend, so the backend needs no CORS setup. If the backend runs on another address, set `VITE_BACKEND_URL` in `frontend/.env.local` (see `frontend/.env.example`). In development, the login page shows one-click demo accounts for the seeded users.
-
-| Role | Pages |
-|---|---|
-| Clerk | Invoice list with status/vendor filters · Upload a PDF (optionally running AI extraction straight away) · Review and correct the extracted data, with live arithmetic checks · Submit for approval · Vendor management |
-| Approver | Approval queue · Invoice detail with line items, validation checks, correction/extraction history and the AI summary · Approve or reject with a required note |
-| Auditor | All submitted invoices with status tabs and CSV export · Full trail per invoice: timeline, items, checks, corrections, raw AI runs, decisions |
+## Project layout
 
 ```
+backend/
+  app/main.py              FastAPI app (+ audit middleware)
+  app/routers/             invoices, approvals, auditors, vendors, purchase_orders, grns,
+                           policies, admin, analytics, assistant, auth (all raw SQL)
+  app/services/            pdf storage, document reader (OCR), image clean-up, procurement,
+                           audit log, settings store, extraction feedback
+  agent/                   client.py + llm.py (provider switch), telemetry, extraction
+  agent/tools/             deterministic controls and risk scoring
+  agent/graph/             LangGraph review graph and investigation tools
+  agent/rag/               policy chunking, embeddings, search
+  agent/assistant.py       finance assistant
+  sql/migrations/          numbered raw-SQL migrations;   migrate.py applies them
+  sample_data/             seeds, sample invoices, scans, policies, generators
+  tests/  e2e_tests/       unit tests;  end-to-end tests (own database)
+  init_db.py  database.py  models.py
 frontend/src/
-  api/client.js        fetch wrapper: JWT header, FastAPI error parsing, 401 → logout
-  api/endpoints.js     one function per backend endpoint (update here when the API changes)
-  auth/                AuthContext (login, /auth/me, logout) and role route guards
-  components/ui.jsx    design-system primitives (Button, Hero, Table, Tabs, Modal, …)
-  components/invoice.jsx  shared invoice views (summary, items, checks, history timeline)
-  pages/clerk|approver|auditor/
+  api/                     fetch client and one function per endpoint
+  auth/                    login context and role guards
+  components/              ui, invoice, agent (briefing/trace), charts, assistant drawer
+  pages/clerk|approver|auditor|procurement|policies|admin/
 ```
 
 ## Troubleshooting
 
-- **`Connection refused` on port 5432**: the PostgreSQL service is not running. Start it (see Prerequisites).
-- **`password authentication failed for user "postgres"`**: `DB_PASSWORD` in `backend/.env` does not match your local install.
-- **Password contains `@` or other special characters**: no change needed. `database.py` builds the connection URL with `URL.create`, which handles them.
+- **`Connection refused` on port 5432:** PostgreSQL isn't running; start it (see Prerequisites).
+- **`password authentication failed for user "postgres"`:** `DB_PASSWORD` in `backend/.env` doesn't match your install. A password with special characters such as `@` is fine.
+- **AI extraction fails with "AI provider is unreachable":** start Ollama (or check your `AI_PROVIDER` settings). The invoice is kept, and the clerk can enter it manually.
+- **Scans come back as "No readable text":** Tesseract isn't installed or isn't on `PATH`; set `TESSERACT_CMD` to `tesseract.exe`.
+- **`init_db.py` prints "Seeding procurement policies... skipped":** the embedding model couldn't be downloaded (are you offline?). Run `python sample_data/seed_policies.py` later.
+- **Submitting an invoice takes about a minute:** that's the local 3B model in the review agent. Set `AGENT_ORCHESTRATOR_ENABLED=false` for rule-based briefings only, or use a faster provider.
+- **Policy search says "re-index the policies":** the embedding model changed. Call `POST /policies/reindex` as an auditor.
