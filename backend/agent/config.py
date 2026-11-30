@@ -19,6 +19,10 @@ AI_PROVIDER = settings.AI_PROVIDER
 AI_TIMEOUT = float(settings.AI_TIMEOUT)
 # Upper bound on invoice text sent to the model
 AI_MAX_INPUT_CHARS = settings.AI_MAX_INPUT_CHARS
+# Rate-limit (HTTP 429) handling and the agent output cap; see app/core/config.py
+AI_RATE_LIMIT_RETRIES = max(0, settings.AI_RATE_LIMIT_RETRIES)
+AI_RATE_LIMIT_MAX_WAIT = float(settings.AI_RATE_LIMIT_MAX_WAIT)
+AI_AGENT_MAX_TOKENS = settings.AI_AGENT_MAX_TOKENS
 
 # Optional OpenRouter attribution headers
 OPENROUTER_APP_NAME = settings.OPENROUTER_APP_NAME

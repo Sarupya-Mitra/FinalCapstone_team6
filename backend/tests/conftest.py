@@ -125,3 +125,13 @@ def _default_settings(monkeypatch):
     from app.services import settings_store
 
     monkeypatch.setattr(settings_store, "all_settings", lambda: {})
+
+
+@pytest.fixture(autouse=True)
+def _no_rate_limit_sleep(monkeypatch):
+    """HTTP 429 retries in agent/client.py must not really sleep in tests."""
+    from agent import client
+
+    sleeps = []
+    monkeypatch.setattr(client, "_sleep", sleeps.append)
+    return sleeps

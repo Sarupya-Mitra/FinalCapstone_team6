@@ -46,6 +46,15 @@ class Settings(BaseSettings):
     AI_TIMEOUT: float = 120
     # Upper bound on invoice text sent to the model
     AI_MAX_INPUT_CHARS: int = 20000
+    # On HTTP 429 (rate limit) wait and retry instead of failing at once.
+    # The wait honours the provider's Retry-After header (Azure sends one),
+    # otherwise backs off 2s, 4s, 8s... A requested wait longer than
+    # AI_RATE_LIMIT_MAX_WAIT seconds is not worth blocking on: fail instead.
+    AI_RATE_LIMIT_RETRIES: int = 3
+    AI_RATE_LIMIT_MAX_WAIT: float = 30
+    # Output cap for the agent (LangChain) calls. Azure counts max_tokens
+    # against the tokens-per-minute quota when a request is admitted.
+    AI_AGENT_MAX_TOKENS: int = 1000
     # Policy RAG embeddings:
     #   local       -> fastembed on this machine (no API, model cached once)
     #   ai_provider -> the active AI_PROVIDER's OpenAI-compatible /embeddings
@@ -82,7 +91,9 @@ class Settings(BaseSettings):
     #                         Tesseract OCR are CPU-bound: ~half the CPU cores)
     #   BULK_LLM_CONCURRENCY  calls to the AI model at the same time. A local
     #                         Ollama model on CPU answers one at a time: keep 1.
-    #                         Foundry / OpenRouter: 4-8.
+    #                         Foundry / OpenRouter: size it to the quota;
+    #                         ~4-5k tokens per invoice, so a 30k TPM
+    #                         deployment fits 2.
     BULK_WORKER_ENABLED: bool = True
     BULK_WORKERS: int = 3
     BULK_LLM_CONCURRENCY: int = 1

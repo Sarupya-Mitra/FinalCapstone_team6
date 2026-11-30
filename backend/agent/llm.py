@@ -111,7 +111,11 @@ def get_chat_model(temperature: float = 0, **kwargs) -> BaseChatModel:
     common = {
         "temperature": temperature,
         "timeout": config.AI_TIMEOUT,
-        "max_retries": 1,
+        # The OpenAI SDK retries 429 (and 5xx / connection errors) with
+        # exponential backoff and honours Azure's retry-after-ms / Retry-After.
+        "max_retries": max(1, config.AI_RATE_LIMIT_RETRIES),
+        # Azure reserves max_tokens against the tokens-per-minute quota
+        "max_tokens": config.AI_AGENT_MAX_TOKENS,
         "callbacks": [TelemetryCallback()],
         **kwargs,
     }

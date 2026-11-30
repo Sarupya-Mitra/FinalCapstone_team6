@@ -6,10 +6,13 @@ All failures are raised as AIAgentError with a `run_status` that matches the
 extraction_runs.status constraint: 'failed', 'timeout' or 'rate_limited'.
 Error messages never contain the API key.
 """
+import email.utils
 import json
+import random
 import re
 import socket
 import time
+from datetime import datetime, timezone
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -21,6 +24,51 @@ class AIAgentError(Exception):
     def __init__(self, message: str, run_status: str = "failed"):
         super().__init__(message)
         self.run_status = run_status
+
+
+class RateLimitError(AIAgentError):
+    """HTTP 429 from the provider; `retry_after` is the server's requested wait (s), if any."""
+
+    def __init__(self, retry_after: float | None = None):
+        super().__init__("AI provider rate limit reached", "rate_limited")
+        self.retry_after = retry_after
+
+
+# Patched in tests so retries do not really sleep
+_sleep = time.sleep
+
+
+def _retry_after_seconds(headers) -> float | None:
+    """Wait requested by the server: Azure's retry-after-ms, else Retry-After (seconds or HTTP date)."""
+    if not headers:
+        return None
+    try:
+        headers = {str(k).lower(): v for k, v in headers.items()}
+        ms = headers.get("retry-after-ms")
+        if ms is not None:
+            return max(0.0, float(ms) / 1000)
+        value = headers.get("retry-after")
+        if value is None:
+            return None
+        try:
+            return max(0.0, float(value))
+        except ValueError:
+            when = email.utils.parsedate_to_datetime(value)
+            return max(0.0, (when - datetime.now(timezone.utc)).total_seconds())
+    except (TypeError, ValueError):
+        return None
+
+
+def _rate_limit_wait(attempt: int, retry_after: float | None) -> float | None:
+    """Seconds to wait before retry number `attempt` (0-based), or None to give up."""
+    if attempt >= config.AI_RATE_LIMIT_RETRIES:
+        return None
+    if retry_after is not None:
+        # A little slack so the quota window has really rolled over
+        wait = retry_after + random.uniform(0.1, 0.5)
+    else:
+        wait = 2 ** (attempt + 1) + random.uniform(0, 1)
+    return wait if wait <= config.AI_RATE_LIMIT_MAX_WAIT else None
 
 
 def _endpoint_url() -> str:
@@ -56,7 +104,7 @@ def chat_completion(
     usage: dict = {}
     started = time.perf_counter()
     try:
-        content = _request_completion(messages, max_tokens, usage, model)
+        content = _request_with_retry(messages, max_tokens, usage, model)
     except AIAgentError as e:
         telemetry.record_step(
             "llm", step_name, e.run_status,
@@ -77,6 +125,24 @@ def chat_completion(
 
 def _elapsed_ms(started: float) -> int:
     return int((time.perf_counter() - started) * 1000)
+
+
+def _request_with_retry(messages: list[dict], max_tokens: int, usage: dict, model: str | None) -> str:
+    """_request_completion, retried on HTTP 429 (see _rate_limit_wait). Other errors fail at once."""
+    attempt = 0
+    while True:
+        try:
+            return _request_completion(messages, max_tokens, usage, model)
+        except RateLimitError as e:
+            wait = _rate_limit_wait(attempt, e.retry_after)
+            if wait is None:
+                if attempt:
+                    raise AIAgentError(
+                        f"AI provider rate limit reached (gave up after {attempt} retries)", "rate_limited"
+                    ) from None
+                raise
+            attempt += 1
+            _sleep(wait)
 
 
 def _request_completion(messages: list[dict], max_tokens: int, usage: dict, model: str | None = None) -> str:
@@ -106,7 +172,7 @@ def _request_completion(messages: list[dict], max_tokens: int, usage: dict, mode
             body = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         if e.code == 429:
-            raise AIAgentError("AI provider rate limit reached", "rate_limited") from None
+            raise RateLimitError(_retry_after_seconds(e.headers)) from None
         if e.code in (401, 403):
             raise AIAgentError("AI provider rejected the API credentials") from None
         if e.code == 402:
@@ -132,7 +198,7 @@ def _request_completion(messages: list[dict], max_tokens: int, usage: dict, mode
     if isinstance(body, dict) and body.get("error"):
         error = body["error"] if isinstance(body["error"], dict) else {}
         if error.get("code") == 429:
-            raise AIAgentError("AI provider rate limit reached", "rate_limited")
+            raise RateLimitError()
         raise AIAgentError(
             f"AI provider error: {str(error.get('message', 'unknown'))[:200]}"
         )

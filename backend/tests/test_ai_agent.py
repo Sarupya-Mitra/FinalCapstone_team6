@@ -402,3 +402,109 @@ def test_chat_completion_rejects_empty_completion(monkeypatch, api_key, body):
     _patch_urlopen(monkeypatch, body)
     with pytest.raises(AIAgentError):
         chat_completion([])
+
+
+# ----- HTTP 429: wait and retry -----
+
+def _patch_urlopen_sequence(monkeypatch, results):
+    """Each call to urlopen takes the next result (an exception to raise, or a JSON body)."""
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        result = results[len(calls)]
+        calls.append(result)
+        if isinstance(result, BaseException):
+            raise result
+        return _FakeResponse(json.dumps(result).encode())
+
+    monkeypatch.setattr(client_module.urllib.request, "urlopen", fake_urlopen)
+    return calls
+
+
+def _http_429(headers=None):
+    return urllib.error.HTTPError("url", 429, "Too Many Requests", headers or {}, None)
+
+
+OK_BODY = {"choices": [{"message": {"content": "hello"}}]}
+
+
+def test_rate_limit_is_retried_honouring_retry_after_ms(monkeypatch, api_key, _no_rate_limit_sleep):
+    calls = _patch_urlopen_sequence(monkeypatch, [_http_429({"retry-after-ms": "1500"}), OK_BODY])
+
+    assert chat_completion([]) == "hello"
+    assert len(calls) == 2
+    assert len(_no_rate_limit_sleep) == 1
+    assert 1.5 <= _no_rate_limit_sleep[0] <= 2.0  # server wait + small slack
+
+
+def test_rate_limit_honours_retry_after_seconds(monkeypatch, api_key, _no_rate_limit_sleep):
+    _patch_urlopen_sequence(monkeypatch, [_http_429({"Retry-After": "4"}), OK_BODY])
+
+    assert chat_completion([]) == "hello"
+    assert 4 <= _no_rate_limit_sleep[0] <= 4.5
+
+
+def test_rate_limit_without_header_backs_off_exponentially(monkeypatch, api_key, _no_rate_limit_sleep):
+    _patch_urlopen_sequence(monkeypatch, [_http_429(), _http_429(), OK_BODY])
+
+    assert chat_completion([]) == "hello"
+    assert 2 <= _no_rate_limit_sleep[0] < 3
+    assert 4 <= _no_rate_limit_sleep[1] < 5
+
+
+def test_rate_limit_inside_200_is_retried(monkeypatch, api_key, _no_rate_limit_sleep):
+    _patch_urlopen_sequence(monkeypatch, [{"error": {"code": 429, "message": "slow down"}}, OK_BODY])
+    assert chat_completion([]) == "hello"
+    assert len(_no_rate_limit_sleep) == 1
+
+
+def test_rate_limit_gives_up_after_configured_retries(monkeypatch, api_key, _no_rate_limit_sleep):
+    monkeypatch.setattr(client_module.config, "AI_RATE_LIMIT_RETRIES", 2)
+    calls = _patch_urlopen_sequence(monkeypatch, [_http_429()] * 3)
+
+    with pytest.raises(AIAgentError, match="gave up after 2 retries") as exc:
+        chat_completion([])
+    assert exc.value.run_status == "rate_limited"
+    assert len(calls) == 3
+    assert len(_no_rate_limit_sleep) == 2
+
+
+def test_rate_limit_does_not_wait_longer_than_max_wait(monkeypatch, api_key, _no_rate_limit_sleep):
+    monkeypatch.setattr(client_module.config, "AI_RATE_LIMIT_MAX_WAIT", 30)
+    calls = _patch_urlopen_sequence(monkeypatch, [_http_429({"retry-after": "120"}), OK_BODY])
+
+    with pytest.raises(AIAgentError) as exc:
+        chat_completion([])
+    assert exc.value.run_status == "rate_limited"
+    assert len(calls) == 1
+    assert _no_rate_limit_sleep == []
+
+
+def test_retries_disabled(monkeypatch, api_key, _no_rate_limit_sleep):
+    monkeypatch.setattr(client_module.config, "AI_RATE_LIMIT_RETRIES", 0)
+    calls = _patch_urlopen_sequence(monkeypatch, [_http_429(), OK_BODY])
+
+    with pytest.raises(AIAgentError, match="rate limit reached$"):
+        chat_completion([])
+    assert len(calls) == 1
+
+
+def test_other_http_errors_are_not_retried(monkeypatch, api_key, _no_rate_limit_sleep):
+    calls = _patch_urlopen_sequence(
+        monkeypatch, [urllib.error.HTTPError("url", 500, "boom", {}, None), OK_BODY]
+    )
+    with pytest.raises(AIAgentError):
+        chat_completion([])
+    assert len(calls) == 1
+    assert _no_rate_limit_sleep == []
+
+
+def test_chat_model_caps_output_and_retries(monkeypatch):
+    from agent import llm
+
+    _use_provider(monkeypatch, "openrouter")
+    monkeypatch.setattr(llm.config, "AI_AGENT_MAX_TOKENS", 1000)
+    monkeypatch.setattr(llm.config, "AI_RATE_LIMIT_RETRIES", 3)
+    model = llm.get_chat_model()
+    assert model.max_tokens == 1000
+    assert model.max_retries == 3

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ROLE_HOME, ROLE_LABEL, useAuth } from '../auth/AuthContext'
 import { Container } from './ui'
@@ -64,6 +64,119 @@ function initials(name = '') {
     .join('')
 }
 
+function UserIcon({ className = 'size-5' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+    </svg>
+  )
+}
+
+/* Account button in the header: avatar icon that opens a dropdown with the
+   user's details and the sign-out action. Closes on outside click, Escape
+   and route change. */
+function UserMenu({ user, onLogout }) {
+  const location = useLocation()
+  const [openedAt, setOpenedAt] = useState(null) // pathname the menu was opened on
+  const open = openedAt === location.pathname // navigating away closes it
+  const setOpen = (next) => setOpenedAt(next ? location.pathname : null)
+  const rootRef = useRef(null)
+  const buttonRef = useRef(null)
+  const firstItemRef = useRef(null)
+  const menuId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    firstItemRef.current?.focus()
+    const onPointer = (e) => {
+      if (!rootRef.current?.contains(e.target)) setOpenedAt(null)
+    }
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpenedAt(null)
+        buttonRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const userInitials = initials(user?.name)
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={menuId}
+        aria-label={`Account menu for ${user?.name || 'user'}`}
+        className={`flex items-center gap-1.5 h-10 pl-1 pr-2 border transition-colors outline-none focus-visible:border-ink ${
+          open ? 'border-hairline-strong bg-surface-soft' : 'border-transparent hover:bg-surface-soft'
+        }`}
+      >
+        <span className="grid place-items-center size-8 rounded-full bg-surface-strong text-ink text-[12px] font-bold">
+          {userInitials || <UserIcon className="size-4" />}
+        </span>
+        <svg
+          viewBox="0 0 24 24"
+          className={`size-4 text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+
+      {open && (
+        <div
+          id={menuId}
+          role="menu"
+          aria-label="Account"
+          className="absolute right-0 top-full mt-2 w-72 bg-canvas border border-hairline-strong z-50"
+        >
+          <div className="flex items-center gap-3 p-4 border-b border-hairline">
+            <span className="grid place-items-center size-11 shrink-0 rounded-full bg-surface-dark text-white text-[14px] font-bold">
+              {userInitials || <UserIcon />}
+            </span>
+            <div className="min-w-0 leading-tight">
+              <p className="text-[14px] font-bold text-ink truncate">{user?.name}</p>
+              <p className="text-body-sm text-muted truncate" title={user?.email}>
+                {user?.email}
+              </p>
+              <p className="caption text-primary font-bold mt-1 uppercase">{ROLE_LABEL[user?.role]}</p>
+            </div>
+          </div>
+          <button
+            ref={firstItemRef}
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onLogout()
+            }}
+            className="w-full flex items-center gap-3 px-4 h-12 text-left text-[14px] text-ink outline-none hover:bg-surface-soft focus-visible:bg-surface-soft"
+          >
+            <svg viewBox="0 0 24 24" className="size-5 text-muted" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />
+            </svg>
+            Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function Layout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
@@ -101,17 +214,8 @@ export default function Layout() {
             ))}
           </nav>
 
-          <div className="hidden md:flex items-center gap-4">
-            <div className="text-right leading-tight">
-              <p className="text-[14px] font-bold text-ink">{user?.name}</p>
-              <p className="caption text-muted">{ROLE_LABEL[user?.role]}</p>
-            </div>
-            <span className="grid place-items-center size-9 rounded-full bg-surface-strong text-[12px] font-bold text-ink">
-              {initials(user?.name)}
-            </span>
-            <button onClick={handleLogout} className="label-upper text-muted hover:text-ink ml-2">
-              Sign out
-            </button>
+          <div className="hidden md:block shrink-0">
+            <UserMenu user={user} onLogout={handleLogout} />
           </div>
 
           <button
@@ -144,15 +248,20 @@ export default function Layout() {
                   {l.label}
                 </NavLink>
               ))}
-              <div className="mt-8">
-                <p className="text-title-sm text-ink">{user?.name}</p>
-                <p className="text-body-sm text-muted">
-                  {user?.email} · {ROLE_LABEL[user?.role]}
-                </p>
-                <button onClick={handleLogout} className="mt-6 label-upper text-ink">
-                  Sign out ›
-                </button>
+              <div className="mt-8 flex items-center gap-3">
+                <span className="grid place-items-center size-11 shrink-0 rounded-full bg-surface-dark text-white text-[14px] font-bold">
+                  {initials(user?.name) || <UserIcon />}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-title-sm text-ink truncate">{user?.name}</p>
+                  <p className="text-body-sm text-muted truncate">
+                    {user?.email} · {ROLE_LABEL[user?.role]}
+                  </p>
+                </div>
               </div>
+              <button onClick={handleLogout} className="mt-6 self-start label-upper text-ink">
+                Sign out ›
+              </button>
             </Container>
           </div>
         )}
