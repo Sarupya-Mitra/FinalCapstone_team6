@@ -1,3 +1,4 @@
+
 """Generate short, TEXT-BASED fictional invoice PDFs for testing.
 
 Produces two sets of files in sample_data/pdfs/:
@@ -124,6 +125,15 @@ def money(value):
 
 def fmt_money(value):
     return f"{value:.2f}"
+
+
+def fmt_opt_money(value):
+    """Money for a line-item cell that may be deliberately left blank."""
+    return "" if value is None else fmt_money(value)
+
+
+def fmt_opt_qty(value):
+    return "" if value is None else str(value)
 
 
 # --------------------------------------------------------------------------- #
@@ -262,7 +272,7 @@ def rtext(page, right_x, y, s, size=10, font="helv", color=(0, 0, 0)):
 
 
 def tax_label(inv, word="Tax"):
-    return f"{word} ({inv['tax_rate']}%)" if inv["tax_rate"] else word
+    return f"{word} ({inv['tax_rate']}%)" if inv["tax_rate"] is not None else word
 
 
 def render_classic(page, inv):
@@ -276,7 +286,7 @@ def render_classic(page, inv):
     if d := date_text(inv, "due_date", "classic"):
         lines.append(f"Due Date: {d}")
     for it in inv["items"]:
-        lines.append(f"{it['name']} | Qty: {it['qty']} | Unit Price: {fmt_money(it['unit_price'])} "
+        lines.append(f"{it['name']} | Qty: {fmt_opt_qty(it['qty'])} | Unit Price: {fmt_opt_money(it['unit_price'])} "
                      f"| Line Total: {fmt_money(it['line_total'])}")
     if inv["subtotal"] is not None:
         lines.append(f"Subtotal: {fmt_money(inv['subtotal'])}")
@@ -329,8 +339,8 @@ def render_table(page, inv):
     for it in inv["items"]:
         page.draw_rect(fitz.Rect(cols[0], y, right, y + row_h), color=(0, 0, 0))
         text(page, cols[0] + 5, y + 14, it["name"])
-        rtext(page, cols[2] - 5, y + 14, str(it["qty"]))
-        rtext(page, cols[3] - 5, y + 14, fmt_money(it["unit_price"]))
+        rtext(page, cols[2] - 5, y + 14, fmt_opt_qty(it["qty"]))
+        rtext(page, cols[3] - 5, y + 14, fmt_opt_money(it["unit_price"]))
         rtext(page, cols[4] - 5, y + 14, fmt_money(it["line_total"]))
         y += row_h
     for x in cols[1:-1]:
@@ -380,8 +390,8 @@ def render_modern(page, inv):
     for n, it in enumerate(inv["items"], start=1):
         text(page, 40, y, str(n))
         text(page, 60, y, it["name"])
-        rtext(page, 360, y, str(it["qty"]))
-        rtext(page, 450, y, fmt_money(it["unit_price"]))
+        rtext(page, 360, y, fmt_opt_qty(it["qty"]))
+        rtext(page, 450, y, fmt_opt_money(it["unit_price"]))
         rtext(page, 555, y, fmt_money(it["line_total"]))
         y += 20
     page.draw_line(fitz.Point(40, y - 8), fitz.Point(555, y - 8), color=(0.8, 0.8, 0.8))
@@ -425,7 +435,7 @@ def render_receipt(page, inv):
     line(sep, y); y += 14
     for it in inv["items"]:
         line(it["name"][:40], y); y += 12
-        lr(f"  {it['qty']} x {fmt_money(it['unit_price'])}", fmt_money(it["line_total"]), y); y += 14
+        lr(f"  {fmt_opt_qty(it['qty'])} x {fmt_opt_money(it['unit_price'])}", fmt_money(it["line_total"]), y); y += 14
     line(sep, y); y += 14
     if inv["subtotal"] is not None:
         lr("SUBTOTAL", fmt_money(inv["subtotal"]), y); y += 13
