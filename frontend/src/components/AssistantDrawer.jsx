@@ -30,7 +30,11 @@ export default function AssistantDrawer() {
   const [busy, setBusy] = useState(false)
   const endRef = useRef(null)
 
-  useEffect(() => endRef.current?.scrollIntoView({ block: 'end' }), [messages, busy])
+  // Braces matter: newer browsers return a Promise from scrollIntoView, and an
+  // effect must return nothing or a cleanup function, or React crashes the tree.
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'end' })
+  }, [messages, busy])
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && setOpen(false)
     window.addEventListener('keydown', onKey)
