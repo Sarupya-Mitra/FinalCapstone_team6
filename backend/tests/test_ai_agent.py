@@ -102,7 +102,31 @@ def test_sanitize_extraction_normalises_fields():
         "items": [
             {"line_no": 1, "item_name": "Paper", "quantity": 2.0, "unit_price": 500.0, "line_total": 1000.0}
         ],
+        "adjustments": [],
     }
+
+
+def test_sanitize_extraction_keeps_discounts_charges_and_every_tax():
+    raw = {
+        "subtotal": 1000, "tax_amount": 90, "total_amount": 1129.6,
+        "taxes": [{"label": "CGST 9%", "amount": 90}, {"label": "SGST 9%", "amount": "₹90.00"}],
+        "adjustments": [
+            {"kind": "discount", "label": "Discount 5%", "amount": 50},
+            {"kind": "charge", "label": "Delivery charges", "amount": "1,000"},
+            {"label": "Round off", "amount": -0.4},               # negative -> discount
+            {"kind": "charge", "label": "Nothing", "amount": 0},  # dropped
+        ],
+    }
+    result = _sanitize_extraction(raw)
+    # The model put only CGST in tax_amount: the total tax is the sum of the lines
+    assert result["tax_amount"] == 180.0
+    assert result["adjustments"] == [
+        {"kind": "discount", "label": "Discount 5%", "amount": 50.0},
+        {"kind": "charge", "label": "Delivery charges", "amount": 1000.0},
+        {"kind": "discount", "label": "Round off", "amount": 0.4},
+        {"kind": "tax", "label": "CGST 9%", "amount": 90.0},
+        {"kind": "tax", "label": "SGST 9%", "amount": 90.0},
+    ]
 
 
 def test_sanitize_extraction_keeps_the_seller_but_drops_junk():

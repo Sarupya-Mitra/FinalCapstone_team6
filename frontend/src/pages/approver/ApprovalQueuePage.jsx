@@ -76,6 +76,16 @@ export default function ApprovalQueuePage() {
                     ),
                   },
                   { key: 'vendor_id', header: 'Vendor', render: (r) => <VendorName id={r.vendor_id} byId={byId} /> },
+                  {
+                    key: 'uploaded_by_name',
+                    header: 'Uploaded by',
+                    render: (r) => (
+                      <div>
+                        <p className="whitespace-nowrap">{r.uploaded_by_name || `Clerk #${r.uploaded_by_clerk_id}`}</p>
+                        {r.clerk_note && <p className="caption text-primary" title={r.clerk_note}>Has a note</p>}
+                      </div>
+                    ),
+                  },
                   { key: 'invoice_date', header: 'Invoice date', render: (r) => formatDate(r.invoice_date) },
                   { key: 'due_date', header: 'Due', render: (r) => <DueDate value={r.due_date} /> },
                   { key: 'risk', header: 'Risk', render: (r) => <RiskBadge level={r.risk_level} score={r.risk_score} /> },

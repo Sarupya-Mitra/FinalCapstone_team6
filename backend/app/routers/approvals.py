@@ -5,6 +5,7 @@ from urllib.parse import quote
 
 from app.services.pdf_storage import load_original
 
+from app.services.adjustments import load_adjustments
 from app.db.database import fetch_one_dict, get_connection_db
 from app.services.audit import audit_details
 from app.services.settings_store import get_setting
@@ -93,6 +94,9 @@ def get_pending_invoices(
                     status,
                     is_verified,
                     uploaded_by_clerk_id,
+                    (SELECT c.c_name FROM clerks c
+                      WHERE c.c_id = invoices.uploaded_by_clerk_id) AS uploaded_by_name,
+                    clerk_note,
                     created_at,
                     updated_at,
                     risk_score,
@@ -167,6 +171,9 @@ def get_invoice_for_approval(
                     is_verified,
                     duplicate_of_invoice_id,
                     uploaded_by_clerk_id,
+                    (SELECT c.c_name FROM clerks c
+                      WHERE c.c_id = invoices.uploaded_by_clerk_id) AS uploaded_by_name,
+                    clerk_note,
                     created_at,
                     updated_at,
                     risk_score,
@@ -295,6 +302,7 @@ def get_invoice_for_approval(
             return {
                 "invoice": invoice,
                 "items": items,
+                "adjustments": load_adjustments(cursor, invoice_id),
                 "checks": checks,
                 "risk": risk,
                 "escalation": escalation
@@ -431,6 +439,8 @@ def get_invoice_history(
                     old_value,
                     new_value,
                     clerk_id,
+                    (SELECT c.c_name FROM clerks c
+                      WHERE c.c_id = invoice_corrections.clerk_id) AS clerk_name,
                     corrected_at
                 FROM invoice_corrections
                 WHERE invoice_id = %s

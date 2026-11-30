@@ -47,7 +47,28 @@ class InvoiceResponse(BaseModel):
     po_number: str | None = None
     cost_center_id: int | None = None
 
+    # Who uploaded it and the note they left when submitting
+    uploaded_by_name: str | None = None
+    clerk_note: str | None = None
+
     model_config = ConfigDict(from_attributes=True)
+
+
+AdjustmentKind = Literal["discount", "charge", "tax"]
+
+
+class InvoiceAdjustment(BaseModel):
+    """An amount between the subtotal and the total that is not a line item.
+
+    discount: subtracted (discount, rebate, advance paid, negative round-off ...)
+    charge:   added (delivery, freight, packing, handling, positive round-off ...)
+    tax:      one tax line (CGST, SGST, VAT ...); tax lines are the breakdown
+              of tax_amount, which stays the total tax.
+    Net total = subtotal - discounts + charges + tax_amount.
+    """
+    kind: AdjustmentKind
+    label: str = Field(min_length=1, max_length=100)
+    amount: Decimal = Field(ge=0, max_digits=14, decimal_places=2)
 
 class InvoiceItemSubmit(BaseModel):
     line_no: int = Field(ge=1)
@@ -108,6 +129,8 @@ class InvoiceExtractionResult(BaseModel):
     po_number: str | None = Field(default=None, max_length=50)
 
     items: list[InvoiceItemSubmit] = Field(default_factory=list)
+    # Discounts, charges and the tax breakdown
+    adjustments: list[InvoiceAdjustment] = Field(default_factory=list)
 
 ### After uploading the pdf this is for fetching the extraction, for the clerk to validate and correct
 class InvoiceItemResponse(BaseModel):
@@ -123,9 +146,16 @@ class InvoiceItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class InvoiceAdjustmentResponse(InvoiceAdjustment):
+    adjustment_id: int
+    line_no: int
+    source: Literal["ai", "manual"]
+
+
 class InvoiceReviewResponse(BaseModel):
     invoice: InvoiceResponse
     items: list[InvoiceItemResponse]
+    adjustments: list[InvoiceAdjustmentResponse] = []
     extraction: dict | None = None
 
 #### For clerk correction or validation
@@ -164,3 +194,11 @@ class InvoiceCorrectionSubmit(BaseModel):
 
     # Complete list of line items after clerk review
     items: list[InvoiceItemCorrection]
+
+    # Complete list of discounts / charges / tax lines; None leaves them unchanged
+    adjustments: list[InvoiceAdjustment] | None = Field(default=None, max_length=50)
+
+
+class InvoiceSubmitRequest(BaseModel):
+    """Optional body of POST /invoices/{id}/submit."""
+    note: str | None = Field(default=None, max_length=2000)

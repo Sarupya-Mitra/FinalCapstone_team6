@@ -108,7 +108,7 @@ export default function AuditListPage() {
                     { key: 'invoice_date', header: 'Date', render: (r) => formatDate(r.invoice_date) },
                     { key: 'total_amount', header: 'Total', align: 'right', render: (r) => formatMoney(r.total_amount, r.currency) },
                     { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
-                    { key: 'clerk', header: 'Clerk', render: (r) => <span className="text-muted">#{r.uploaded_by_clerk_id}</span> },
+                    { key: 'clerk', header: 'Uploaded by', render: (r) => <span className="text-muted">{r.uploaded_by_name || `#${r.uploaded_by_clerk_id}`}</span> },
                     { key: 'updated_at', header: 'Last activity', render: (r) => <span className="text-muted">{formatDateTime(r.updated_at)}</span> },
                     { key: 'go', header: '', align: 'right', render: (r) => <TextLink to={`/auditor/invoices/${r.invoice_id}`}>Trail</TextLink> },
                   ]}

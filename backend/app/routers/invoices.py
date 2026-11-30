@@ -9,7 +9,9 @@ from psycopg2.errors import UniqueViolation
 from datetime import date
 
 from app.schemas.invoice import (InvoiceResponse,InvoiceSubmit,InvoiceExtractionResult,InvoiceReviewResponse,
-                                 InvoiceCorrectionSubmit)
+                                 InvoiceCorrectionSubmit, InvoiceSubmitRequest)
+from app.services import adjustments as adj
+from app.services.audit import audit_details
 from app.db.database import get_connection_db
 from app.schemas.purchase_order import InvoicePOLink
 from app.schemas.admin import CostCenterAssign
@@ -510,7 +512,10 @@ def get_invoice_for_review(
                     po_reference,
                     (SELECT p.po_number FROM purchase_orders p
                       WHERE p.po_id = invoices.po_id) AS po_number,
-                    cost_center_id
+                    cost_center_id,
+                    clerk_note,
+                    (SELECT c.c_name FROM clerks c
+                      WHERE c.c_id = invoices.uploaded_by_clerk_id) AS uploaded_by_name
                 FROM invoices
                 WHERE invoice_id = %s
                   AND uploaded_by_clerk_id = %s
@@ -595,6 +600,7 @@ def get_invoice_for_review(
             return {
                 "invoice": invoice,
                 "items": items,
+                "adjustments": adj.load_adjustments(cursor, invoice_id),
                 "extraction": extraction
             }
 
@@ -1080,6 +1086,23 @@ def correct_invoice(
                     )
 
             # --------------------------------------------
+            # STEP 8.1: Discounts, charges and tax lines
+            # (omitted = unchanged)
+            # --------------------------------------------
+
+            if correction.adjustments is not None:
+                old_adjustments = adj.load_adjustments(cursor, invoice_id)
+                if adj.replace_adjustments(cursor, invoice_id, correction.adjustments, source="manual"):
+                    record_invoice_correction(
+                        cursor=cursor,
+                        invoice_id=invoice_id,
+                        field_name="adjustments",
+                        old_value=adj.as_json(old_adjustments) if old_adjustments else None,
+                        new_value=adj.as_json(correction.adjustments) if correction.adjustments else None,
+                        clerk_id=clerk_id
+                    )
+
+            # --------------------------------------------
             # STEP 9: Commit transaction
             # --------------------------------------------
 
@@ -1194,9 +1217,12 @@ def run_deterministic_checks(invoice, items):
     # CHECK 3: Invoice total verification
     # -----------------------------------------
 
-    expected_invoice_total = (
-        (invoice["subtotal"] or Decimal("0"))
-        + (invoice["tax_amount"] or Decimal("0"))
+    # Net total = subtotal - discounts + charges + tax (migration 012)
+    adjustments = invoice.get("adjustments") or []
+    formula = adj.describe_formula(adjustments)
+
+    expected_invoice_total = adj.expected_total(
+        invoice["subtotal"], invoice["tax_amount"], adjustments
     )
 
     actual_invoice_total = invoice["total_amount"]
@@ -1208,13 +1234,29 @@ def run_deterministic_checks(invoice, items):
         ) <= Decimal("0.01")
     )
 
+    total_problems = []
+    if not invoice_total_correct:
+        total_problems.append(
+            f"Invoice total does not match {formula} "
+            f"(expected {expected_invoice_total:.2f})."
+        )
+
+    # Tax lines are the breakdown of the tax total
+    tax_lines = [a for a in adjustments if a["kind"] == "tax"]
+    tax_lines_sum = adj.sums(adjustments)["tax"]
+    if tax_lines and abs(tax_lines_sum - (invoice["tax_amount"] or Decimal("0"))) > Decimal("0.01"):
+        total_problems.append(
+            f"Tax lines add up to {tax_lines_sum:.2f}, but the tax total is "
+            f"{invoice['tax_amount'] or 0}."
+        )
+
     checks.append({
         "check_type": "invoice_total",
-        "result": "pass" if invoice_total_correct else "fail",
+        "result": "fail" if total_problems else "pass",
         "details": (
-            "Invoice total matches subtotal plus tax."
-            if invoice_total_correct
-            else "Invoice total does not match subtotal plus tax."
+            " ".join(total_problems)
+            if total_problems
+            else f"Invoice total matches {formula}."
         )
     })
 
@@ -1300,6 +1342,7 @@ def run_ai_invoice_checks(invoice, items, invoice_id=None):
 @router.post("/{invoice_id}/submit")
 def submit_invoice(
     invoice_id: int,
+    body: InvoiceSubmitRequest | None = None,
     current_user: dict = Depends(require_role("clerk"))
 ):
     """
@@ -1410,6 +1453,9 @@ def submit_invoice(
                 for row in item_rows
             ]
 
+            # Discounts, charges and tax lines count towards the total
+            invoice["adjustments"] = adj.load_adjustments(cursor, invoice_id)
+
             # -----------------------------------------
             # STEP 4: Run deterministic checks
             # -----------------------------------------
@@ -1506,19 +1552,26 @@ def submit_invoice(
             # STEP 10: Update invoice status
             # -----------------------------------------
 
+            # The clerk's note for the approver (blank = no note)
+            clerk_note = ((body.note if body else None) or "").strip() or None
+
             cursor.execute(
                 """
                 UPDATE invoices
                 SET
                     status = %s,
+                    clerk_note = %s,
                     updated_at = NOW()
                 WHERE invoice_id = %s
                 """,
                 (
                     new_status,
+                    clerk_note,
                     invoice_id
                 )
             )
+            if clerk_note:
+                audit_details(clerk_note=clerk_note)
 
             # -----------------------------------------
             # STEP 11: Commit transaction

@@ -106,18 +106,63 @@ def _sanitize_extraction(raw: dict) -> dict:
             "line_total": _to_number(raw_item.get("line_total")),
         })
 
+    tax_amount = _to_number(raw.get("tax_amount"))
+    taxes = _sanitize_amount_lines(raw.get("taxes"), fixed_kind="tax")
+    adjustments = _sanitize_amount_lines(raw.get("adjustments"))
+    if taxes:
+        # tax_amount is the total tax: models often put only one of several
+        # taxes (e.g. CGST but not SGST) there, so use the sum of the lines.
+        tax_sum = round(sum(t["amount"] for t in taxes), 2)
+        if tax_amount is None or tax_amount < tax_sum - 0.01:
+            tax_amount = tax_sum
+
     return {
         "invoice_number": _to_text(raw.get("invoice_number"), 100),
         "invoice_date": _to_iso_date(raw.get("invoice_date")),
         "due_date": _to_iso_date(raw.get("due_date")),
         "currency": currency,
         "subtotal": _to_number(raw.get("subtotal")),
-        "tax_amount": _to_number(raw.get("tax_amount")),
+        "tax_amount": tax_amount,
         "total_amount": _to_number(raw.get("total_amount")),
         "po_number": _to_text(raw.get("po_number"), 50),
         "vendor": _sanitize_vendor(raw.get("vendor")),
         "items": items,
+        # Discounts and charges first, then the tax breakdown
+        "adjustments": adjustments + taxes,
     }
+
+
+_DISCOUNT_WORDS = re.compile(r"discount|rebate|less|credit|advance|paid|deduct|tds|withh", re.I)
+
+
+def _sanitize_amount_lines(raw_lines, fixed_kind: str | None = None) -> list[dict]:
+    """Discount / charge / tax lines from the model: label + positive amount."""
+    lines = []
+    for raw in raw_lines if isinstance(raw_lines, list) else []:
+        if not isinstance(raw, dict):
+            continue
+        label = _to_text(raw.get("label") or raw.get("name"), 100)
+        value = raw.get("amount")
+        if isinstance(value, str):
+            value = re.sub(r"[^\d.\-]", "", value)  # "₹ 1,250.00" -> "1250.00"
+        try:
+            amount = float(Decimal(str(value)))
+        except (InvalidOperation, ValueError, TypeError):
+            continue
+        if not label or amount == 0 or amount != amount:  # skip empty / zero / NaN
+            continue
+        kind = fixed_kind or str(raw.get("kind", "")).strip().lower()
+        if kind not in ("discount", "charge", "tax"):
+            kind = "discount" if _DISCOUNT_WORDS.search(label) else "charge"
+        if fixed_kind is None and kind == "tax":
+            kind = "charge"  # taxes come through the "taxes" list
+        if amount < 0:
+            # e.g. a round-off of -0.40 or a discount printed as -100
+            amount = -amount
+            if kind == "charge":
+                kind = "discount"
+        lines.append({"kind": kind, "label": label, "amount": round(amount, 2)})
+    return lines[:20]
 
 
 _EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
@@ -215,6 +260,10 @@ def review_invoice_with_ai(
         "items": [
             {field: item.get(field) for field in item_fields}
             for item in items
+        ],
+        "adjustments": [
+            {"kind": a["kind"], "label": a["label"], "amount": a["amount"]}
+            for a in invoice.get("adjustments") or []
         ],
     }
 

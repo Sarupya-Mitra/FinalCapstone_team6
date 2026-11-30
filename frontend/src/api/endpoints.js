@@ -49,7 +49,8 @@ export const invoicesApi = {
   extract: (id) => request(`/invoices/${id}/extract`, { method: 'POST' }),
   review: (id) => request(`/invoices/${id}/review`),
   saveCorrections: (id, data) => request(`/invoices/${id}/review`, { method: 'PUT', body: data }),
-  submit: (id) => request(`/invoices/${id}/submit`, { method: 'POST' }),
+  // note: optional message for the approver
+  submit: (id, note) => request(`/invoices/${id}/submit`, { method: 'POST', body: { note: note || null } }),
   pdf: (id) => requestBlob(`/invoices/${id}/pdf`),
   // po_id = null unlinks
   setCostCenter: (id, costCenterId) =>

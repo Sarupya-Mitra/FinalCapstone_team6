@@ -3,8 +3,8 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { bulkApi, vendorsApi } from '../../api/endpoints'
 import { ViewPdfButton, invalidateVendors } from '../../components/invoice'
 import {
-  Alert, Button, Container, EmptyState, ErrorState, Field, Hero, Loading, Pagination, Section,
-  StatusBadge, Tabs,
+  Alert, Button, Container, EmptyState, ErrorState, Field, Hero, Loading, Modal, Pagination, Section,
+  StatusBadge, Table, Tabs,
 } from '../../components/ui'
 import { formatBytes, formatDate, formatMoney } from '../../lib/format'
 import { useAsync } from '../../lib/useAsync'
@@ -49,6 +49,7 @@ export default function BulkBatchPage() {
   const [notice, setNotice] = useState(null)
   const [confirming, setConfirming] = useState(false)
   const [uploadReport, setUploadReport] = useState(location.state?.justUploaded ? location.state : null)
+  const [creating, setCreating] = useState(null) // the vendor suggestion open in the dialog
 
   const batch = useAsync(() => bulkApi.get(id), [id])
   const vendors = useAsync(() => vendorsApi.list(), [])
@@ -158,6 +159,7 @@ export default function BulkBatchPage() {
 
             {notice && (
               <Alert tone={notice.tone} title={notice.title || `${notice.created} invoice${notice.created === 1 ? '' : 's'} created`} onClose={() => setNotice(null)}>
+                {notice.detail && <>{notice.detail} </>}
                 {notice.created > 0 && (
                   <>They are now in <Link to="/clerk" className="text-primary font-bold">your invoices</Link> with their fields filled in, ready to check and submit. </>
                 )}
@@ -192,25 +194,24 @@ export default function BulkBatchPage() {
         {suggestions.data?.length > 0 && (
           <Section
             title="Vendors to create"
-            description="These invoices come from vendors that aren't in the vendor master. The details were read from the documents. Check them, edit if needed, and create the vendor. It's assigned to every invoice in the group. New vendors start as unverified until an approver verifies them."
+            description="These invoices come from vendors that aren't in the vendor master. The details below were read from the documents. Click a row to check the details, fill in anything missing and create the vendor. It's then assigned to every invoice in that row. New vendors start as unverified until an approver verifies them."
           >
-            <div className="grid xl:grid-cols-2 gap-6">
-              {suggestions.data.map((s) => (
-                <SuggestionCard
-                  key={s.group_key}
-                  batchId={id}
-                  suggestion={s}
-                  onDone={(message) => {
-                    invalidateVendors()
-                    vendors.reload()
-                    setNotice({ tone: 'success', created: 0, errors: [], ...message })
-                    refreshAll()
-                  }}
-                />
-              ))}
-            </div>
+            <VendorSuggestionsTable suggestions={suggestions.data} onOpen={setCreating} />
           </Section>
         )}
+        <CreateVendorDialog
+          key={creating?.group_key || 'none'}
+          batchId={id}
+          suggestion={creating}
+          onClose={() => setCreating(null)}
+          onDone={(message) => {
+            setCreating(null)
+            invalidateVendors()
+            vendors.reload()
+            setNotice({ tone: 'success', created: 0, errors: [], ...message })
+            refreshAll()
+          }}
+        />
 
         <Section title="Files">
           <Tabs
@@ -434,16 +435,95 @@ const VENDOR_FIELDS = [
   ['bank_account_number', 'Bank account number'],
 ]
 
-function SuggestionCard({ batchId, suggestion, onDone }) {
+const REQUIRED_FIELDS = VENDOR_FIELDS.filter(([, , required]) => required).map(([k]) => k)
+const draftMissing = (draft = {}) => REQUIRED_FIELDS.filter((k) => !String(draft[k] ?? '').trim())
+
+function VendorSuggestionsTable({ suggestions, onOpen }) {
+  return (
+    <Table
+      rows={suggestions}
+      rowKey={(r) => r.group_key}
+      onRowClick={onOpen}
+      columns={[
+        {
+          key: 'vendor',
+          header: 'Vendor on the invoice',
+          render: (r) => (
+            <div className="min-w-0">
+              <p className="font-bold">{r.draft?.vendor_name || <span className="text-[#92400e]">Name not found</span>}</p>
+              {r.draft?.registered_address && (
+                <p className="caption text-muted truncate max-w-64" title={r.draft.registered_address}>{r.draft.registered_address}</p>
+              )}
+            </div>
+          ),
+        },
+        { key: 'tax_id', header: 'Tax ID', render: (r) => r.draft?.tax_id || <span className="text-muted">—</span> },
+        {
+          key: 'contact',
+          header: 'Contact',
+          render: (r) => r.draft?.contact_reference || r.draft?.phone || <span className="text-muted">—</span>,
+        },
+        {
+          key: 'files',
+          header: 'Invoices',
+          render: (r) => (
+            <div className="min-w-0">
+              <p className="font-bold">{r.count}</p>
+              <p className="caption text-muted truncate max-w-48" title={r.files.join(', ')}>{r.files.join(', ')}</p>
+            </div>
+          ),
+        },
+        {
+          key: 'similar',
+          header: 'Similar existing vendor',
+          render: (r) => {
+            const top = r.similar_vendors?.[0]
+            return top
+              ? <span>{top.vendor_name} <span className="text-muted">· {pct(top.score)}</span></span>
+              : <span className="text-muted">None</span>
+          },
+        },
+        {
+          key: 'missing',
+          header: 'Details',
+          render: (r) => {
+            const missing = draftMissing(r.draft)
+            return missing.length
+              ? <StatusBadge status="warning" label={`${missing.length} to fill in`} />
+              : <StatusBadge status="approved" label="Complete" />
+          },
+        },
+        {
+          key: 'go',
+          header: '',
+          align: 'right',
+          render: (r) => (
+            <Button size="sm" onClick={(e) => { e.stopPropagation(); onOpen(r) }}>
+              Create vendor
+            </Button>
+          ),
+        },
+      ]}
+    />
+  )
+}
+
+function CreateVendorDialog({ batchId, suggestion, onClose, onDone }) {
   const [form, setForm] = useState(() => {
-    const d = suggestion.draft || {}
+    const d = suggestion?.draft || {}
     return Object.fromEntries(VENDOR_FIELDS.map(([k]) => [k, d[k] ?? (k === 'payment_terms_days' ? 30 : '')]))
   })
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
-  const missing = VENDOR_FIELDS.filter(([k, , required]) => required && !String(form[k] ?? '').trim()).map(([k]) => k)
+  const [touched, setTouched] = useState(false)
+  if (!suggestion) return null
+  const missing = draftMissing(form)
+  // payment_terms_days is always prefilled with the default (30), not read from the document
+  const fromDocument = (k) => k !== 'payment_terms_days' && String(suggestion.draft?.[k] ?? '').trim() !== ''
 
   async function create() {
+    setTouched(true)
+    if (missing.length) return
     setBusy('create')
     setError(null)
     const vendor = {}
@@ -453,7 +533,10 @@ function SuggestionCard({ batchId, suggestion, onDone }) {
     }
     try {
       const r = await bulkApi.createVendor(batchId, vendor, suggestion.item_ids)
-      onDone({ title: `${r.vendor.vendor_name} created`, created: 0, errors: [] })
+      onDone({
+        title: `${r.vendor.vendor_name} created`,
+        detail: `Assigned to ${r.assigned} invoice${r.assigned === 1 ? '' : 's'}. They are now ready to confirm.`,
+      })
     } catch (err) {
       setError(err.detail?.existing_vendor_id
         ? `${err.message} (vendor #${err.detail.existing_vendor_id})`
@@ -463,12 +546,15 @@ function SuggestionCard({ batchId, suggestion, onDone }) {
     }
   }
 
-  async function useExisting(vendorId) {
-    setBusy(`use-${vendorId}`)
+  async function useExisting(vendor) {
+    setBusy(`use-${vendor.vendor_id}`)
     setError(null)
     try {
-      for (const itemId of suggestion.item_ids) await bulkApi.assignVendor(itemId, vendorId)
-      onDone({ title: 'Vendor assigned', created: 0, errors: [] })
+      for (const itemId of suggestion.item_ids) await bulkApi.assignVendor(itemId, vendor.vendor_id)
+      onDone({
+        title: `${vendor.vendor_name} assigned`,
+        detail: `Assigned to ${suggestion.count} invoice${suggestion.count === 1 ? '' : 's'}.`,
+      })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -477,31 +563,54 @@ function SuggestionCard({ batchId, suggestion, onDone }) {
   }
 
   return (
-    <div className="border border-hairline p-5 bg-canvas">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-title-md">{form.vendor_name || 'Unnamed vendor'}</p>
-        <p className="text-body-sm text-muted">{suggestion.count} invoice{suggestion.count === 1 ? '' : 's'}</p>
+    <Modal
+      open
+      wide
+      title="Create vendor"
+      onClose={busy ? () => {} : onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={!!busy}>Cancel</Button>
+          <Button onClick={create} loading={busy === 'create'} disabled={!!busy}>
+            Create & assign{suggestion.count > 1 ? ` to ${suggestion.count} invoices` : ''}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="text-body-sm text-muted min-w-0">
+          Read from {suggestion.count === 1 ? 'the invoice' : `${suggestion.count} invoices`}:{' '}
+          <span className="text-ink break-all">{suggestion.files.join(', ')}</span>
+        </p>
+        <ViewPdfButton load={() => bulkApi.pdf(suggestion.item_ids[0])} size="sm" />
       </div>
-      <p className="mt-1 text-caption text-muted truncate" title={suggestion.files.join(', ')}>
-        {suggestion.files.join(', ')}
+      <p className="mt-2 text-body-sm text-muted">
+        Fields marked * are required. Values read from the document are prefilled; check them against the PDF.
       </p>
 
       {error && <Alert tone="error" className="mt-4">{error}</Alert>}
 
-      <div className="mt-4 grid sm:grid-cols-2 gap-4">
+      <div className="mt-5 grid sm:grid-cols-2 gap-4">
         {VENDOR_FIELDS.map(([key, label, required, wide]) => (
           <Field
             key={key}
+            htmlFor={`vendor-${key}`}
             label={`${label}${required ? ' *' : ''}`}
             className={wide ? 'sm:col-span-2' : ''}
-            error={required && missing.includes(key) ? 'Not found on the invoice: please fill in' : undefined}
-            hint={key === 'bank_account_number' && form.bank_account_number ? 'Read from the invoice. An approver verifies it before payment.' : undefined}
+            error={touched && required && missing.includes(key) ? 'Not found on the invoice: please fill in' : undefined}
+            hint={
+              key === 'bank_account_number' && form.bank_account_number
+                ? 'Read from the invoice. An approver verifies it before payment.'
+                : fromDocument(key) ? 'From the document' : undefined
+            }
           >
             {wide ? (
-              <textarea className="field min-h-[72px]" value={form[key]} maxLength={500}
+              <textarea id={`vendor-${key}`} className="field !h-auto min-h-[72px] py-3" value={form[key]} maxLength={500}
                 onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} />
             ) : (
-              <input className="field" value={form[key]}
+              <input id={`vendor-${key}`}
+                className={`field ${touched && required && missing.includes(key) ? 'field-error' : ''}`}
+                value={form[key]}
                 type={key === 'payment_terms_days' ? 'number' : 'text'}
                 min={key === 'payment_terms_days' ? 0 : undefined}
                 max={key === 'payment_terms_days' ? 365 : undefined}
@@ -511,23 +620,17 @@ function SuggestionCard({ batchId, suggestion, onDone }) {
         ))}
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button onClick={create} loading={busy === 'create'} disabled={missing.length > 0 || !!busy}>
-          Create vendor & assign {suggestion.count > 1 ? `to ${suggestion.count} invoices` : ''}
-        </Button>
-      </div>
-
       {suggestion.similar_vendors?.length > 0 && (
-        <div className="mt-5 pt-4 border-t border-hairline">
+        <div className="mt-6 pt-4 border-t border-hairline">
           <p className="caption uppercase text-muted mb-2">Or is it one of these existing vendors?</p>
           <ul className="space-y-2">
             {suggestion.similar_vendors.map((v) => (
-              <li key={v.vendor_id} className="flex items-center justify-between gap-3 text-body-sm">
+              <li key={v.vendor_id} className="flex items-center justify-between gap-3 text-body-sm bg-surface-soft p-3">
                 <span className="min-w-0">
                   <strong>{v.vendor_name}</strong> <span className="text-muted">· {pct(v.score)} · {v.reasons.join(' · ')}</span>
                 </span>
                 <Button size="sm" variant="secondary" loading={busy === `use-${v.vendor_id}`} disabled={!v.active || !!busy}
-                  onClick={() => useExisting(v.vendor_id)}>
+                  onClick={() => useExisting(v)}>
                   Use this
                 </Button>
               </li>
@@ -535,6 +638,6 @@ function SuggestionCard({ batchId, suggestion, onDone }) {
           </ul>
         </div>
       )}
-    </div>
+    </Modal>
   )
 }

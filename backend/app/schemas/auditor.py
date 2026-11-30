@@ -262,6 +262,8 @@ class AuditorInvoiceResponse(BaseModel):
 
     duplicate_of_invoice_id: Optional[int] = None
     uploaded_by_clerk_id: int
+    uploaded_by_name: Optional[str] = None
+    clerk_note: Optional[str] = None
 
     created_at: datetime
     updated_at: datetime
@@ -304,6 +306,8 @@ class AuditorInvoiceDetails(BaseModel):
 
     duplicate_of_invoice_id: Optional[int] = None
     uploaded_by_clerk_id: int
+    uploaded_by_name: Optional[str] = None
+    clerk_note: Optional[str] = None
 
     created_at: datetime
     updated_at: datetime
@@ -374,6 +378,7 @@ class AuditorInvoiceCorrection(BaseModel):
     new_value: Optional[str] = None
 
     clerk_id: int
+    clerk_name: Optional[str] = None
     corrected_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -411,6 +416,7 @@ class AuditorApprovalHistory(BaseModel):
 
     approval_id: int
     approver_id: int
+    approver_name: Optional[str] = None
 
     decision: ApprovalDecision
     note: str
@@ -429,6 +435,8 @@ class AuditorInvoiceFullDetailsResponse(BaseModel):
     invoice: AuditorInvoiceDetails
 
     items: list[AuditorInvoiceItem]
+    # Discounts, charges and tax lines (see app/services/adjustments.py)
+    adjustments: list[dict] = []
     checks: list[AuditorInvoiceCheck]
     corrections: list[AuditorInvoiceCorrection]
     extractions: list[AuditorExtractionHistory]

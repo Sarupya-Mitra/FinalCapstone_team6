@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { invoicesApi } from '../../api/endpoints'
-import { AiSummary, ChecksList, InvoiceSummary, ItemsTable, VendorName, checkCounts, useVendors, ViewPdfButton } from '../../components/invoice'
+import { AiSummary, ChecksList, ClerkNote, InvoiceSummary, ItemsTable, TotalsBreakdown, VendorName, checkCounts, useVendors, ViewPdfButton } from '../../components/invoice'
 import {
   Alert,
   Button,
@@ -9,6 +9,7 @@ import {
   Card,
   Container,
   ErrorState,
+  Field,
   Hero,
   Loading,
   Modal,
@@ -38,6 +39,7 @@ export default function InvoiceReviewPage() {
   const [actionError, setActionError] = useState(null)
   const [submitResult, setSubmitResult] = useState(null)
   const [confirmSubmit, setConfirmSubmit] = useState(false)
+  const [submitNote, setSubmitNote] = useState('')
   // Set when an extraction attempt in this session failed (incl. network/500 errors
   // that never got recorded as a run). The last recorded run is checked as well.
   const [extractFailed, setExtractFailed] = useState(() => isFailedExtraction(location.state?.extractResult))
@@ -50,6 +52,7 @@ export default function InvoiceReviewPage() {
 
   const invoice = review.data?.invoice
   const items = review.data?.items
+  const adjustments = review.data?.adjustments
   const manualMode = invoice?.status === 'uploaded' && manualEntry
   const editable = invoice?.status === 'extracted' || manualMode
   const canEnterManually =
@@ -58,12 +61,12 @@ export default function InvoiceReviewPage() {
   // Reset the form whenever fresh data arrives from the server.
   useEffect(() => {
     if (invoice && items) {
-      const f = toForm(invoice, items)
+      const f = toForm(invoice, items, adjustments || [])
       setForm(f)
       setBaseline(JSON.stringify(toPayload(f)))
       setShowErrors(false)
     }
-  }, [invoice, items])
+  }, [invoice, items, adjustments])
 
   const errors = useMemo(() => (form ? validateForm(form) : {}), [form])
   const hasErrors = Object.keys(errors).length > 0
@@ -119,7 +122,7 @@ export default function InvoiceReviewPage() {
     try {
       // Manually entered data has never been saved, so always save it first.
       if ((dirty || manualMode) && !(await save())) return
-      const res = await invoicesApi.submit(id)
+      const res = await invoicesApi.submit(id, submitNote.trim())
       setSubmitResult(res)
       await review.reload()
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -273,7 +276,7 @@ export default function InvoiceReviewPage() {
                 variant="secondary"
                 disabled={(!dirty && !manualMode) || busy !== null}
                 onClick={() => {
-                  const f = toForm(invoice, items)
+                  const f = toForm(invoice, items, adjustments || [])
                   setForm(f)
                   setShowErrors(false)
                   if (manualMode) setManualEntry(false)
@@ -302,8 +305,16 @@ export default function InvoiceReviewPage() {
                 <PurchaseOrderPanel invoice={invoice} editable={false} />
               </div>
             </Section>
+            {invoice.clerk_note && (
+              <Section title="Your note to the approver">
+                <ClerkNote invoice={invoice} />
+              </Section>
+            )}
             <Section title="Line items">
               <ItemsTable items={items} currency={invoice.currency} />
+              <div className="mt-6">
+                <TotalsBreakdown invoice={invoice} adjustments={adjustments} />
+              </div>
             </Section>
             {submitResult && (
               <Section title="Validation checks">
@@ -337,6 +348,18 @@ export default function InvoiceReviewPage() {
           the invoice to an approver. You can't edit it after this.
         </p>
         {(dirty || manualMode) && <p className="mt-3 text-body-sm text-muted">Your unsaved changes will be saved first.</p>}
+        <Field label="Note for the approver (optional)" className="mt-5" htmlFor="clerk-note"
+          hint={`${submitNote.length}/2000 · e.g. why a check may fail, what you confirmed with the vendor`}>
+          <textarea
+            id="clerk-note"
+            rows={4}
+            maxLength={2000}
+            className="field !h-auto py-3 resize-y"
+            value={submitNote}
+            onChange={(e) => setSubmitNote(e.target.value)}
+            placeholder="Anything the approver should know about this invoice"
+          />
+        </Field>
       </Modal>
     </>
   )

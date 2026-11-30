@@ -1,7 +1,7 @@
 // Finance assistant: a chat drawer available on every page, for every role.
 // Answers come from read-only lookups scoped to the signed-in user; each
 // answer lists the lookups it used so the user can check the source.
-import { useEffect, useRef, useState } from 'react'
+import { Component, useEffect, useRef, useState } from 'react'
 import { assistantApi } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
 import { Button, Spinner } from './ui'
@@ -21,7 +21,40 @@ const TOOL_LABELS = {
   search_finance_policy: 'searched the policies',
 }
 
+// An error inside the drawer must never blank the page it floats over:
+// React unmounts the whole tree on an uncaught render/effect error.
+class AssistantBoundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(error) {
+    console.error('Assistant crashed:', error)
+  }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <button
+        type="button"
+        onClick={() => this.setState({ failed: false })}
+        className="fixed bottom-5 right-5 z-40 h-12 px-5 bg-surface-dark text-white text-[14px] font-bold tracking-[0.5px]"
+        title="The assistant hit an error. Click to restart it."
+      >
+        Assistant error · restart
+      </button>
+    )
+  }
+}
+
 export default function AssistantDrawer() {
+  return (
+    <AssistantBoundary>
+      <AssistantPanel />
+    </AssistantBoundary>
+  )
+}
+
+function AssistantPanel() {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([])
@@ -51,9 +84,13 @@ export default function AssistantDrawer() {
     try {
       const res = await assistantApi.chat(message, conversationId)
       setConversationId(res.conversation_id)
-      setMessages((m) => [...m, { from: 'assistant', text: res.answer, lookups: res.lookups }])
+      setMessages((m) => [...m, {
+        from: 'assistant',
+        text: typeof res?.answer === 'string' ? res.answer : 'The assistant returned no answer.',
+        lookups: Array.isArray(res?.lookups) ? res.lookups : [],
+      }])
     } catch (err) {
-      setMessages((m) => [...m, { from: 'assistant', text: err.message, error: true }])
+      setMessages((m) => [...m, { from: 'assistant', text: String(err?.message || 'The assistant is unavailable.'), error: true }])
     } finally {
       setBusy(false)
     }

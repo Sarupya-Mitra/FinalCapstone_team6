@@ -420,12 +420,12 @@ export function Table({ columns, rows, rowKey, onRowClick, empty }) {
 
 /* ---------------------------------------------------------------- Modal */
 
-export function Modal({ open, title, onClose, children, footer }) {
+export function Modal({ open, title, onClose, children, footer, wide }) {
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-surface-dark/60 p-0 sm:p-4" onMouseDown={onClose}>
       <div
-        className="w-full sm:max-w-lg bg-canvas max-h-[90vh] flex flex-col"
+        className={`w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'} bg-canvas max-h-[90vh] flex flex-col`}
         role="dialog"
         aria-modal="true"
         onMouseDown={(e) => e.stopPropagation()}

@@ -12,8 +12,23 @@ const close = (a, b) => a !== null && b !== null && Math.abs(a - b) < 0.01
 let tempId = 0
 const newKey = () => `new-${++tempId}`
 
+const KIND_OPTIONS = [
+  ['discount', '− Discount'],
+  ['charge', '+ Charge'],
+  ['tax', 'Tax line'],
+]
+const LABEL_PLACEHOLDER = { discount: 'e.g. Discount 5%', charge: 'e.g. Delivery charges', tax: 'e.g. CGST 9%' }
+
+// Totals of the discount / charge / tax lines
+function adjustmentSums(adjustments) {
+  const sums = { discount: 0, charge: 0, tax: 0 }
+  for (const a of adjustments) sums[a.kind] += toNumber(a.amount) ?? 0
+  return { discount: round2(sums.discount), charge: round2(sums.charge), tax: round2(sums.tax) }
+}
+const hasTaxLines = (form) => form.adjustments.some((a) => a.kind === 'tax')
+
 // Server data -> form state (all strings, so inputs stay controlled).
-export function toForm(invoice, items) {
+export function toForm(invoice, items, adjustments = []) {
   const form = Object.fromEntries(HEADER_FIELDS.map((f) => [f, str(invoice[f])]))
   form.currency = form.currency || 'USD'
   form.items = [...items]
@@ -28,6 +43,9 @@ export function toForm(invoice, items) {
       line_total: str(it.line_total),
       source: it.source,
     }))
+  form.adjustments = [...adjustments]
+    .sort((a, b) => a.line_no - b.line_no)
+    .map((a) => ({ key: `adj-${a.adjustment_id}`, kind: a.kind, label: str(a.label), amount: str(a.amount) }))
   return form
 }
 
@@ -40,7 +58,8 @@ export function toPayload(form) {
     due_date: form.due_date || null,
     currency: form.currency.trim().toUpperCase(),
     subtotal: dec(form.subtotal),
-    tax_amount: dec(form.tax_amount),
+    // With tax lines the tax total is their sum
+    tax_amount: hasTaxLines(form) ? adjustmentSums(form.adjustments).tax.toFixed(2) : dec(form.tax_amount),
     total_amount: dec(form.total_amount),
     items: form.items.map((it) => ({
       item_id: it.item_id ?? null,
@@ -49,6 +68,11 @@ export function toPayload(form) {
       quantity: dec(it.quantity),
       unit_price: dec(it.unit_price),
       line_total: dec(it.line_total),
+    })),
+    adjustments: form.adjustments.map((a) => ({
+      kind: a.kind,
+      label: a.label.trim(),
+      amount: dec(a.amount),
     })),
   }
 }
@@ -78,6 +102,14 @@ export function validateForm(form) {
     if (t !== null && (Number.isNaN(t) || t < 0)) e.line_total = '≥ 0'
     if (Object.keys(e).length) errors[it.key] = e
   })
+  form.adjustments.forEach((a) => {
+    const e = {}
+    if (!a.label.trim()) e.label = 'Required'
+    else if (a.label.length > 100) e.label = 'Too long'
+    const n = num(a.amount)
+    if (n === null || Number.isNaN(n) || n < 0) e.amount = '≥ 0'
+    if (Object.keys(e).length) errors[a.key] = e
+  })
   return errors
 }
 
@@ -103,6 +135,12 @@ export default function InvoiceEditor({ form, setForm, errors, disabled, showErr
       ],
     }))
   const removeItem = (key) => setForm((s) => ({ ...s, items: s.items.filter((it) => it.key !== key) }))
+  const setAdjustment = (key, f, v) =>
+    setForm((s) => ({ ...s, adjustments: s.adjustments.map((a) => (a.key === key ? { ...a, [f]: v } : a)) }))
+  const addAdjustment = (kind) =>
+    setForm((s) => ({ ...s, adjustments: [...s.adjustments, { key: newKey(), kind, label: '', amount: '' }] }))
+  const removeAdjustment = (key) =>
+    setForm((s) => ({ ...s, adjustments: s.adjustments.filter((a) => a.key !== key) }))
 
   const err = (f) => (showErrors ? errors[f] : undefined)
   const cur = form.currency?.length === 3 ? form.currency.toUpperCase() : 'USD'
@@ -120,10 +158,16 @@ export default function InvoiceEditor({ form, setForm, errors, disabled, showErr
       form.items.reduce((a, it, i) => a + (toNumber(it.line_total) ?? lines[i].expected ?? 0), 0)
     )
     const subtotal = toNumber(form.subtotal)
-    const tax = toNumber(form.tax_amount)
+    const sums = adjustmentSums(form.adjustments)
+    const taxFromLines = hasTaxLines(form)
+    const tax = taxFromLines ? sums.tax : toNumber(form.tax_amount)
     const total = toNumber(form.total_amount)
-    const expectedTotal = subtotal !== null ? round2(subtotal + (tax ?? 0)) : null
+    // Net total = subtotal - discounts + charges + tax
+    const expectedTotal = subtotal !== null ? round2(subtotal - sums.discount + sums.charge + (tax ?? 0)) : null
     return {
+      sums,
+      tax,
+      taxFromLines,
       lines: Object.fromEntries(lines.map((l) => [l.key, l])),
       lineSum,
       subtotalMismatch: subtotal !== null && form.items.length > 0 && !close(subtotal, lineSum),
@@ -239,33 +283,84 @@ export default function InvoiceEditor({ form, setForm, errors, disabled, showErr
       </div>
 
       {/* Totals */}
-      <div className="grid lg:grid-cols-[1fr_420px] gap-8">
+      <div className="grid lg:grid-cols-[1fr_520px] gap-8">
         <div className="text-body-sm text-muted space-y-2 lg:pt-8">
           <p>
             Sum of line items: <span className="font-bold text-ink">{formatMoney(math.lineSum, cur)}</span>
           </p>
           {math.expectedTotal !== null && (
             <p>
-              Subtotal + tax: <span className="font-bold text-ink">{formatMoney(math.expectedTotal, cur)}</span>
+              {formulaText(math.sums)}: <span className="font-bold text-ink">{formatMoney(math.expectedTotal, cur)}</span>
             </p>
           )}
-          <p className="pt-2">Fields with a red border don't add up. Submitting still runs the backend checks, which the approver will see.</p>
+          <p className="pt-2">
+            Add every discount, delivery or other charge and each tax (CGST, SGST, VAT …) printed between the subtotal
+            and the total. Discounts are subtracted, charges added. Tax lines are a breakdown of the tax total.
+          </p>
+          <p>Fields with a red border don't add up. Submitting still runs the backend checks, which the approver will see.</p>
         </div>
         <div className="space-y-4">
-          {[
-            ['subtotal', 'Subtotal', math.subtotalMismatch && { value: math.lineSum, text: 'Doesn’t match the line items' }],
-            ['tax_amount', 'Tax', null],
-            ['total_amount', 'Total', math.totalMismatch && { value: math.expectedTotal, text: 'Doesn’t equal subtotal + tax' }],
-          ].map(([f, label, fix]) => (
+          {totalRow('subtotal', 'Subtotal', math.subtotalMismatch && { value: math.lineSum, text: 'Doesn’t match the line items' })}
+
+          {/* Discounts, charges and tax lines */}
+          <div className="border-y border-hairline py-4 space-y-3">
+            <p className="label-upper !text-[11px] text-muted">Discounts, charges &amp; taxes</p>
+            {form.adjustments.length === 0 && (
+              <p className="text-body-sm text-muted">None. Add any discount, delivery charge or extra tax shown on the invoice.</p>
+            )}
+            {form.adjustments.map((a) => {
+              const e = (showErrors && errors[a.key]) || {}
+              return (
+                <div key={a.key} className="grid grid-cols-[124px_1fr_112px_32px] gap-2 items-start">
+                  <select className="field field-sm !px-2" value={a.kind} disabled={disabled} aria-label="Type"
+                    onChange={(ev) => setAdjustment(a.key, 'kind', ev.target.value)}>
+                    {KIND_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                  <div>
+                    <input className={inputCls(e.label)} value={a.label} disabled={disabled} aria-label="Description"
+                      placeholder={LABEL_PLACEHOLDER[a.kind]} maxLength={100}
+                      onChange={(ev) => setAdjustment(a.key, 'label', ev.target.value)} />
+                    {e.label && <p className="caption text-error mt-1">{e.label}</p>}
+                  </div>
+                  <div>
+                    <input inputMode="decimal" className={`${inputCls(e.amount)} text-right ${a.kind === 'discount' ? 'text-error' : ''}`}
+                      value={a.amount} disabled={disabled} aria-label="Amount" placeholder="0.00"
+                      onChange={(ev) => setAdjustment(a.key, 'amount', ev.target.value)} />
+                    {e.amount && <p className="caption text-error mt-1 text-right">{e.amount}</p>}
+                  </div>
+                  <button type="button" onClick={() => removeAdjustment(a.key)} disabled={disabled}
+                    className="grid place-items-center h-10 text-muted hover:text-error disabled:opacity-40" aria-label={`Remove ${a.label || 'line'}`}>
+                    ✕
+                  </button>
+                </div>
+              )
+            })}
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="secondary" onClick={() => addAdjustment('discount')} disabled={disabled}>+ Discount</Button>
+              <Button type="button" size="sm" variant="secondary" onClick={() => addAdjustment('charge')} disabled={disabled}>+ Charge</Button>
+              <Button type="button" size="sm" variant="secondary" onClick={() => addAdjustment('tax')} disabled={disabled}>+ Tax line</Button>
+            </div>
+          </div>
+
+          {totalRow('tax_amount', math.taxFromLines ? 'Total tax' : 'Tax', null, math.taxFromLines ? math.sums.tax.toFixed(2) : null)}
+          {totalRow('total_amount', 'Net total', math.totalMismatch && { value: math.expectedTotal, text: `Doesn’t equal ${formulaText(math.sums).toLowerCase()}` })}
+        </div>
+      </div>
+    </div>
+  )
+
+  function totalRow(f, label, fix, fixedValue = null) {
+    return (
             <div key={f} className="grid grid-cols-[120px_1fr] items-start gap-4">
               <span className={`pt-2.5 ${f === 'total_amount' ? 'text-title-sm' : 'text-body-sm'}`}>{label}</span>
               <div>
                 <input
                   inputMode="decimal"
-                  className={`${inputCls(err(f) || fix)} text-right ${f === 'total_amount' ? 'font-bold' : ''}`}
-                  value={form[f]}
+                  className={`${inputCls(err(f) || fix)} text-right ${f === 'total_amount' ? 'font-bold' : ''} ${fixedValue !== null ? 'bg-surface-soft' : ''}`}
+                  value={fixedValue ?? form[f]}
                   onChange={setField(f)}
                   disabled={disabled}
+                  readOnly={fixedValue !== null}
                   placeholder="Missing"
                   aria-label={label}
                 />
@@ -277,9 +372,13 @@ export default function InvoiceEditor({ form, setForm, errors, disabled, showErr
                 )}
               </div>
             </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
+    )
+  }
+}
+
+// "Subtotal − discounts + charges + tax", naming only the parts in use
+function formulaText(sums) {
+  return ['Subtotal', sums.discount ? '− discounts' : null, sums.charge ? '+ charges' : null, '+ tax']
+    .filter(Boolean)
+    .join(' ')
 }

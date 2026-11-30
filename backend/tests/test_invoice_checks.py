@@ -96,6 +96,36 @@ def test_invoice_total_treats_missing_tax_as_zero():
     assert _by_type(run_deterministic_checks(invoice, [_item()]))["invoice_total"]["result"] == "pass"
 
 
+def test_invoice_total_includes_discounts_and_charges():
+    # 100 - 15 discount + 25 delivery + 10 tax = 120
+    invoice = _invoice(total_amount=D("120.00"), adjustments=[
+        {"kind": "discount", "label": "Discount", "amount": D("15.00")},
+        {"kind": "charge", "label": "Delivery", "amount": D("25.00")},
+    ])
+    check = _by_type(run_deterministic_checks(invoice, [_item()]))["invoice_total"]
+    assert check["result"] == "pass"
+    assert "discounts" in check["details"] and "charges" in check["details"]
+
+    # Ignoring the adjustments would expect 110
+    invoice["total_amount"] = D("110.00")
+    check = _by_type(run_deterministic_checks(invoice, [_item()]))["invoice_total"]
+    assert check["result"] == "fail"
+    assert "expected 120.00" in check["details"]
+
+
+def test_tax_lines_are_a_breakdown_of_the_tax_total():
+    lines = [{"kind": "tax", "label": "CGST", "amount": D("5.00")},
+             {"kind": "tax", "label": "SGST", "amount": D("5.00")}]
+    # Tax lines are not added on top of tax_amount
+    ok = _invoice(adjustments=lines)
+    assert _by_type(run_deterministic_checks(ok, [_item()]))["invoice_total"]["result"] == "pass"
+
+    bad = _invoice(adjustments=lines[:1])  # lines add up to 5, tax total is 10
+    check = _by_type(run_deterministic_checks(bad, [_item()]))["invoice_total"]
+    assert check["result"] == "fail"
+    assert "Tax lines add up to 5.00" in check["details"]
+
+
 def test_duplicate_invoice_fails_and_names_original():
     check = _by_type(run_deterministic_checks(_invoice(duplicate_of_invoice_id=4), [_item()]))["duplicate"]
     assert check["result"] == "fail"

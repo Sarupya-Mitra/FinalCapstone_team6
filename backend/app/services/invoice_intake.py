@@ -18,6 +18,7 @@ from pydantic import ValidationError
 
 from app.core.config import MAX_FILE_SIZE
 from app.schemas.invoice import InvoiceExtractionResult
+from app.services.adjustments import replace_adjustments
 from app.services.audit import audit_details
 from app.services.document_converter import ConvertedDocument, convert_to_pdf
 from app.services.document_reader import DocumentReadError
@@ -340,4 +341,6 @@ def apply_extracted_fields(cursor, invoice_id: int, vendor_id: int,
     # purchase order of the same vendor (if any).
     apply_po_reference(cursor, invoice_id, validated_result.po_number)
     insert_into_invoice_items_table(cursor, invoice_id, validated_result)
+    # Discounts, charges and the tax breakdown
+    replace_adjustments(cursor, invoice_id, validated_result.adjustments, source="ai")
     return original_invoice_id

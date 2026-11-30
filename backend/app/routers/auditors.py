@@ -3,6 +3,7 @@ from typing import Optional, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.services.adjustments import load_adjustments
 from app.db.database import fetch_all_dicts, get_connection_db
 from app.routers.approvals import load_escalation
 from agent.graph import invoice_agent_trace
@@ -88,6 +89,9 @@ def get_auditor_invoices(
                     is_verified,
                     duplicate_of_invoice_id,
                     uploaded_by_clerk_id,
+                    (SELECT c.c_name FROM clerks c
+                      WHERE c.c_id = invoices.uploaded_by_clerk_id) AS uploaded_by_name,
+                    clerk_note,
                     created_at,
                     updated_at
                 FROM invoices
@@ -165,6 +169,9 @@ def get_auditor_invoice_details(
                     is_verified,
                     duplicate_of_invoice_id,
                     uploaded_by_clerk_id,
+                    (SELECT c.c_name FROM clerks c
+                      WHERE c.c_id = invoices.uploaded_by_clerk_id) AS uploaded_by_name,
+                    clerk_note,
                     created_at,
                     updated_at,
                     risk_score,
@@ -282,6 +289,8 @@ def get_auditor_invoice_details(
                     old_value,
                     new_value,
                     clerk_id,
+                    (SELECT c.c_name FROM clerks c
+                      WHERE c.c_id = invoice_corrections.clerk_id) AS clerk_name,
                     corrected_at
                 FROM invoice_corrections
                 WHERE invoice_id = %s
@@ -346,6 +355,8 @@ def get_auditor_invoice_details(
                 SELECT
                     approval_id,
                     approver_id,
+                    (SELECT a.app_name FROM approvers a
+                      WHERE a.app_id = invoice_approvals.approver_id) AS approver_name,
                     decision,
                     note,
                     decided_at
@@ -389,6 +400,7 @@ def get_auditor_invoice_details(
             return {
                 "invoice": invoice,
                 "items": items,
+                "adjustments": load_adjustments(cursor, invoice_id),
                 "checks": checks,
                 "corrections": corrections,
                 "extractions": extractions,

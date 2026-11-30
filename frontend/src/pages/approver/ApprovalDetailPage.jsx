@@ -5,10 +5,12 @@ import { AgentBriefing, AgentTrace, EscalationBanner } from '../../components/ag
 import {
   AiSummary,
   ChecksList,
+  ClerkNote,
   HistoryTimeline,
   InvoiceSummary,
   RiskPanel,
   ItemsTable,
+  TotalsBreakdown,
   VendorName,
   checkCounts,
   useVendors,
@@ -57,7 +59,7 @@ export default function ApprovalDetailPage() {
       </Container>
     )
 
-  const { invoice, items, checks, risk, escalation } = detail.data
+  const { invoice, items, adjustments = [], checks, risk, escalation } = detail.data
   const escalated = escalation?.status === 'open'
   const counts = checkCounts(checks)
   const latestExtraction = history.data?.extractions?.at(-1)
@@ -84,6 +86,7 @@ export default function ApprovalDetailPage() {
         }
       >
         {vendorName} · {formatMoney(invoice.total_amount, invoice.currency)}
+        {invoice.uploaded_by_name && <> · uploaded by {invoice.uploaded_by_name}</>}
       </Hero>
 
       <Container>
@@ -114,6 +117,12 @@ export default function ApprovalDetailPage() {
               )
             )}
 
+            {invoice.clerk_note && (
+              <div className="mt-10">
+                <ClerkNote invoice={invoice} />
+              </div>
+            )}
+
             <Section title="Risk assessment">
               <div className="space-y-6">
                 <AgentBriefing risk={risk} />
@@ -139,7 +148,14 @@ export default function ApprovalDetailPage() {
                 ]}
               />
               <div className="pt-6">
-                {tab === 'items' && <ItemsTable items={items} currency={invoice.currency} />}
+                {tab === 'items' && (
+                  <>
+                    <ItemsTable items={items} currency={invoice.currency} />
+                    <div className="mt-6">
+                      <TotalsBreakdown invoice={invoice} adjustments={adjustments} />
+                    </div>
+                  </>
+                )}
                 {tab === 'checks' && <ChecksList checks={checks} />}
                 {tab === 'trace' && <AgentTrace load={() => approvalsApi.agentTrace(invoice.invoice_id)} />}
                 {tab === 'history' &&

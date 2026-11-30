@@ -126,7 +126,8 @@ def build_tools(cursor, user: dict, record: list):
     @tool
     def get_invoice(invoice: str) -> str:
         """One invoice in detail, by invoice number (e.g. ABC-201) or internal id: status, amounts,
-        line items, failed checks, risk, purchase order and payment."""
+        line items, discounts / charges / tax lines, who uploaded it and their note, failed checks,
+        risk, purchase order and payment."""
         extra, extra_params = scope()
         ident = invoice.strip().lstrip("#")
         cursor.execute(
@@ -134,6 +135,8 @@ def build_tools(cursor, user: dict, record: list):
             SELECT i.invoice_id, i.invoice_number, v.vendor_name, i.invoice_date, i.due_date, i.currency,
                    i.subtotal, i.tax_amount, i.total_amount, i.status, i.risk_score, i.risk_level, i.review_tier,
                    (SELECT po_number FROM purchase_orders p WHERE p.po_id = i.po_id) AS po_number,
+                   (SELECT c_name FROM clerks c WHERE c.c_id = i.uploaded_by_clerk_id) AS uploaded_by,
+                   i.clerk_note,
                    (SELECT status || COALESCE(' on ' || paid_date, ' for ' || scheduled_date)
                       FROM payments pay WHERE pay.invoice_id = i.invoice_id) AS payment
             FROM invoices i JOIN vendors v ON v.vendor_id = i.vendor_id
@@ -150,6 +153,9 @@ def build_tools(cursor, user: dict, record: list):
         cursor.execute("SELECT item_name, quantity, unit_price, line_total FROM invoice_items WHERE invoice_id = %s ORDER BY line_no",
                        (inv["invoice_id"],))
         inv["items"] = fetch_all_dicts(cursor)
+        cursor.execute("SELECT kind, label, amount FROM invoice_adjustments WHERE invoice_id = %s ORDER BY line_no",
+                       (inv["invoice_id"],))
+        inv["discounts_charges_taxes"] = fetch_all_dicts(cursor)
         cursor.execute(
             """SELECT check_type, result, details FROM invoice_checks
                WHERE invoice_id = %s AND result <> 'pass' AND source = 'rule' ORDER BY result, check_type""",

@@ -65,6 +65,7 @@ export function humanize(s) {
 // "items[14].line_total" -> "Item #14 · line total"
 export function fieldLabel(name) {
   if (!name) return ''
+  if (name === 'adjustments') return 'Discounts, charges & taxes'
   const m = /^items?\[(\d+)\](?:\.(\w+))?$/.exec(name)
   if (m) return `Item #${m[1]}${m[2] ? ` · ${humanize(m[2]).toLowerCase()}` : ''}`
   return humanize(name)
@@ -99,4 +100,11 @@ export const REVIEW_TIER_LABELS = {
   standard: 'Standard review',
   detailed: 'Detailed review',
   escalated: 'Escalated review',
+}
+
+// Invoice adjustments (discount / charge / tax lines between subtotal and total)
+export const ADJUSTMENT_KINDS = {
+  discount: { label: 'Discount / deduction', sign: -1 },
+  charge: { label: 'Charge (delivery, freight …)', sign: 1 },
+  tax: { label: 'Tax line (CGST, VAT …)', sign: 0 },
 }

@@ -104,6 +104,7 @@ export function InvoiceSummary({ invoice, vendorName }) {
         ['Total', <strong key="t" className="font-bold">{formatMoney(invoice.total_amount, invoice.currency)}</strong>],
         ['File', `${invoice.original_filename} (${formatBytes(invoice.file_size_bytes)})`],
         ['Uploaded', formatDateTime(invoice.created_at)],
+        ...(invoice.uploaded_by_name ? [['Uploaded by', invoice.uploaded_by_name]] : []),
         ['Last updated', formatDateTime(invoice.updated_at)],
         [
           'Purchase order',
@@ -156,6 +157,62 @@ export function ItemsTable({ items, currency }) {
         </p>
       )}
     </>
+  )
+}
+
+/* ---------------------------------------------------------------- Totals breakdown */
+
+// Subtotal, each discount / charge / tax line, tax total and net total.
+// Net total = subtotal − discounts + charges + tax (tax lines break down the tax).
+export function TotalsBreakdown({ invoice, adjustments = [] }) {
+  if (!invoice) return null
+  const cur = invoice.currency
+  const rows = [...adjustments].sort((a, b) => a.line_no - b.line_no)
+  const sum = (kind) => rows.filter((a) => a.kind === kind).reduce((acc, a) => acc + (toNumber(a.amount) ?? 0), 0)
+  const expected =
+    (toNumber(invoice.subtotal) ?? 0) - sum('discount') + sum('charge') + (toNumber(invoice.tax_amount) ?? 0)
+  const total = toNumber(invoice.total_amount)
+  const mismatch = total !== null && Math.abs(total - expected) >= 0.01
+  const line = (label, value, { strong, sub, tone } = {}) => (
+    <div className={`flex justify-between gap-6 py-1.5 ${strong ? 'border-t border-hairline-strong mt-1 pt-3' : ''}`}>
+      <span className={`${sub ? 'pl-4 text-muted' : ''} ${strong ? 'text-title-sm' : 'text-body-sm'}`}>{label}</span>
+      <span className={`tabular-nums ${strong ? 'text-title-sm font-bold' : 'text-body-sm'} ${tone || ''}`}>{value}</span>
+    </div>
+  )
+  return (
+    <div className="ml-auto max-w-md border border-hairline bg-canvas px-5 py-3">
+      {line('Subtotal', formatMoney(invoice.subtotal, cur))}
+      {rows.filter((a) => a.kind !== 'tax').map((a) =>
+        <div key={a.adjustment_id ?? `${a.kind}${a.label}`}>
+          {line(a.label, `${a.kind === 'discount' ? '− ' : '+ '}${formatMoney(a.amount, cur)}`, { tone: a.kind === 'discount' ? 'text-[#166534]' : '' })}
+        </div>
+      )}
+      {line('Tax', `+ ${formatMoney(invoice.tax_amount, cur)}`)}
+      {rows.filter((a) => a.kind === 'tax').map((a) =>
+        <div key={a.adjustment_id ?? `tax${a.label}`}>{line(a.label, formatMoney(a.amount, cur), { sub: true })}</div>
+      )}
+      {line('Net total', formatMoney(invoice.total_amount, cur), { strong: true })}
+      {mismatch && (
+        <p className="caption text-error text-right pb-1">
+          Doesn’t add up: the breakdown gives {formatMoney(expected, cur)}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- Clerk's note */
+
+// The note the clerk left when submitting, for the approver / auditor.
+export function ClerkNote({ invoice }) {
+  if (!invoice?.clerk_note) return null
+  return (
+    <div className="border-l-4 border-primary bg-surface-soft px-5 py-4">
+      <p className="label-upper text-primary">
+        Note from {invoice.uploaded_by_name || `clerk #${invoice.uploaded_by_clerk_id}`}
+      </p>
+      <p className="mt-2 text-body-md whitespace-pre-line break-words">{invoice.clerk_note}</p>
+    </div>
   )
 }
 
@@ -370,7 +427,7 @@ export function HistoryTimeline({ corrections = [], extractions = [], approvals 
       at: c.corrected_at,
       key: `c${c.correction_id}`,
       kind: 'Clerk correction',
-      badge: <StatusBadge status="manual" label={`Clerk #${c.clerk_id}`} />,
+      badge: <StatusBadge status="manual" label={c.clerk_name || `Clerk #${c.clerk_id}`} />,
       body: (
         <p className="text-body-sm text-body break-words">
           <span className="font-bold text-ink">{fieldLabel(c.field_name)}</span>:{' '}
@@ -386,7 +443,7 @@ export function HistoryTimeline({ corrections = [], extractions = [], approvals 
       badge: <StatusBadge status={a.decision} />,
       body: (
         <p className="text-body-sm text-body whitespace-pre-line">
-          <span className="text-muted">Approver #{a.approver_id}: </span>
+          <span className="text-muted">{a.approver_name || `Approver #${a.approver_id}`}: </span>
           {a.note}
         </p>
       ),
@@ -418,6 +475,12 @@ function shortValue(v) {
   const s = String(v)
   try {
     const obj = JSON.parse(s.replace(/'/g, '"'))
+    if (Array.isArray(obj)) {
+      // Discount / charge / tax lines
+      return obj.length
+        ? obj.map((a) => `${a.kind === 'discount' ? '−' : a.kind === 'charge' ? '+' : ''}${a.label} ${a.amount}`).join(', ')
+        : '(none)'
+    }
     if (obj && typeof obj === 'object') {
       return obj.item_name ? `${obj.item_name} × ${obj.quantity} @ ${obj.unit_price}` : JSON.stringify(obj)
     }

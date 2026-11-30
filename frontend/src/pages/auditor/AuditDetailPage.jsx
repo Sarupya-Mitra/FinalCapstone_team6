@@ -6,6 +6,8 @@ import {
   ChecksList,
   HistoryTimeline,
   InvoiceSummary,
+  ClerkNote,
+  TotalsBreakdown,
   RiskPanel,
   ItemsTable,
   VendorName,
@@ -46,7 +48,7 @@ export default function AuditDetailPage() {
       </Container>
     )
 
-  const { invoice, items, checks, corrections, extractions, approvals, risk, escalation } = detail.data
+  const { invoice, items, adjustments = [], checks, corrections, extractions, approvals, risk, escalation } = detail.data
   const counts = checkCounts(checks)
   const finalDecision = approvals.at(-1)
   const vendorName = <VendorName id={invoice.vendor_id} byId={byId} />
@@ -69,7 +71,7 @@ export default function AuditDetailPage() {
           </div>
         }
       >
-        {vendorName} · uploaded by clerk #{invoice.uploaded_by_clerk_id} on {formatDateTime(invoice.created_at)}
+        {vendorName} · uploaded by {invoice.uploaded_by_name || `clerk #${invoice.uploaded_by_clerk_id}`} on {formatDateTime(invoice.created_at)}
       </Hero>
 
       <Container>
@@ -86,7 +88,7 @@ export default function AuditDetailPage() {
           <div className={`mt-10 border-l-4 p-6 bg-surface-card ${finalDecision.decision === 'approved' ? 'border-success' : 'border-error'}`}>
             <div className="flex flex-wrap items-center gap-3">
               <p className="text-title-md">
-                {finalDecision.decision === 'approved' ? 'Approved' : 'Rejected'} by approver #{finalDecision.approver_id}
+                {finalDecision.decision === 'approved' ? 'Approved' : 'Rejected'} by {finalDecision.approver_name || `approver #${finalDecision.approver_id}`}
               </p>
               <span className="caption text-muted">{formatDateTime(finalDecision.decided_at)}</span>
             </div>
@@ -98,6 +100,11 @@ export default function AuditDetailPage() {
           <div className="bg-surface-soft p-6">
             <InvoiceSummary invoice={invoice} vendorName={vendorName} />
           </div>
+          {invoice.clerk_note && (
+            <div className="mt-6">
+              <ClerkNote invoice={invoice} />
+            </div>
+          )}
         </Section>
 
         <Section title="Risk assessment">
@@ -123,7 +130,14 @@ export default function AuditDetailPage() {
         <div className="pt-8">
           {tab === 'trace' && <AgentTrace load={() => auditorApi.agentTrace(invoice.invoice_id)} />}
           {tab === 'timeline' && <HistoryTimeline corrections={corrections} extractions={extractions} approvals={approvals} />}
-          {tab === 'items' && <ItemsTable items={items} currency={invoice.currency} />}
+          {tab === 'items' && (
+            <>
+              <ItemsTable items={items} currency={invoice.currency} />
+              <div className="mt-6">
+                <TotalsBreakdown invoice={invoice} adjustments={adjustments} />
+              </div>
+            </>
+          )}
           {tab === 'checks' && <ChecksList checks={checks} />}
           {tab === 'corrections' && (
             <Table
@@ -135,7 +149,7 @@ export default function AuditDetailPage() {
                 { key: 'field_name', header: 'Field', render: (r) => <span className="font-bold">{fieldLabel(r.field_name)}</span> },
                 { key: 'old_value', header: 'Old value', className: 'text-muted break-all max-w-xs', render: (r) => r.old_value ?? '(empty)' },
                 { key: 'new_value', header: 'New value', className: 'break-all max-w-xs', render: (r) => r.new_value ?? '(empty)' },
-                { key: 'clerk_id', header: 'Clerk', render: (r) => `#${r.clerk_id}` },
+                { key: 'clerk_id', header: 'Clerk', render: (r) => r.clerk_name || `#${r.clerk_id}` },
               ]}
             />
           )}
