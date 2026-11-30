@@ -1,0 +1,4018 @@
+[
+  {
+    "file": "invoice_001.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "unit_cost",
+    "detail": "unit cost is blank for line item 'File Folder Pack'",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1918",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1918",
+      "invoice_date": "2026-10-25",
+      "due_date": "2026-12-09",
+      "currency": "USD",
+      "subtotal": "3834.22",
+      "tax": "191.71",
+      "total": "4025.93",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 11,
+          "unit_price": "300.35",
+          "line_total": "3303.85"
+        },
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 3,
+          "unit_price": "176.79",
+          "line_total": "530.37"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_002.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1927",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1927",
+      "invoice_date": "2026-09-19",
+      "due_date": "2026-11-03",
+      "currency": "INR",
+      "subtotal": "8423.32",
+      "tax": "1516.20",
+      "total": "9939.52",
+      "items": [
+        {
+          "item_name": "Paper Ream",
+          "quantity": 11,
+          "unit_price": "226.21",
+          "line_total": "2488.31"
+        },
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 11,
+          "unit_price": "228.33",
+          "line_total": "2511.63"
+        },
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 10,
+          "unit_price": "170.81",
+          "line_total": "1708.10"
+        },
+        {
+          "item_name": "Stapler",
+          "quantity": 7,
+          "unit_price": "245.04",
+          "line_total": "1715.28"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_003.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3015",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3015",
+      "invoice_date": "2026-09-22",
+      "due_date": "2026-10-07",
+      "currency": "INR",
+      "subtotal": "12395.18",
+      "tax": "619.76",
+      "total": "13014.94",
+      "items": [
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 5,
+          "unit_price": "869.85",
+          "line_total": "4349.25"
+        },
+        {
+          "item_name": "Loading Labour",
+          "quantity": 3,
+          "unit_price": "1094.70",
+          "line_total": "3284.10"
+        },
+        {
+          "item_name": "Freight Charges",
+          "quantity": 1,
+          "unit_price": "4761.83",
+          "line_total": "4761.83"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_004.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1933",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1933",
+      "invoice_date": "2026-07-30",
+      "due_date": "2026-09-13",
+      "currency": "INR",
+      "subtotal": "3587.62",
+      "tax": "0.00",
+      "total": "3587.62",
+      "items": [
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 10,
+          "unit_price": "196.21",
+          "line_total": "1962.10"
+        },
+        {
+          "item_name": "Paper Ream",
+          "quantity": 8,
+          "unit_price": "203.19",
+          "line_total": "1625.52"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_005.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6242",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6242",
+      "invoice_date": "2026-07-30",
+      "due_date": "2026-08-29",
+      "currency": "INR",
+      "subtotal": "134921.88",
+      "tax": "6746.09",
+      "total": "141667.97",
+      "items": [
+        {
+          "item_name": "Keyboard",
+          "quantity": 9,
+          "unit_price": "1129.67",
+          "line_total": "10167.03"
+        },
+        {
+          "item_name": "Laptop Stand",
+          "quantity": 3,
+          "unit_price": "1845.92",
+          "line_total": "5537.76"
+        },
+        {
+          "item_name": "Monitor",
+          "quantity": 9,
+          "unit_price": "10462.96",
+          "line_total": "94166.64"
+        },
+        {
+          "item_name": "Mouse",
+          "quantity": 5,
+          "unit_price": "991.63",
+          "line_total": "4958.15"
+        },
+        {
+          "item_name": "USB-C Hub",
+          "quantity": 10,
+          "unit_price": "2009.23",
+          "line_total": "20092.30"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_006.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "vendor_name",
+    "detail": "vendor name is not printed on the invoice",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3021",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3021",
+      "invoice_date": "2026-09-11",
+      "due_date": "2026-10-11",
+      "currency": "INR",
+      "subtotal": "12072.58",
+      "tax": "603.63",
+      "total": "12676.21",
+      "items": [
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 4,
+          "unit_price": "594.51",
+          "line_total": "2378.04"
+        },
+        {
+          "item_name": "Loading Labour",
+          "quantity": 2,
+          "unit_price": "943.13",
+          "line_total": "1886.26"
+        },
+        {
+          "item_name": "Freight Charges",
+          "quantity": 1,
+          "unit_price": "7808.28",
+          "line_total": "7808.28"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_007.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1935",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1935",
+      "invoice_date": "2026-10-21",
+      "due_date": "2026-12-20",
+      "currency": "INR",
+      "subtotal": "576.94",
+      "tax": "28.85",
+      "total": "605.79",
+      "items": [
+        {
+          "item_name": "Stapler",
+          "quantity": 2,
+          "unit_price": "288.47",
+          "line_total": "576.94"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_008.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "line_total",
+    "detail": "'Loading Labour': 4 x 623.63 = 2494.52, but line total says 2493.52",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3029",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3029",
+      "invoice_date": "2026-10-11",
+      "due_date": "2026-12-10",
+      "currency": "USD",
+      "subtotal": "4822.00",
+      "tax": "867.96",
+      "total": "5689.96",
+      "items": [
+        {
+          "item_name": "Loading Labour",
+          "quantity": 4,
+          "unit_price": "623.63",
+          "line_total": "2494.52"
+        },
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 2,
+          "unit_price": "1163.74",
+          "line_total": "2327.48"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_009.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "grand_total",
+    "detail": "subtotal + tax = 18853.95, but total says 18858.95",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3035",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3035",
+      "invoice_date": "2026-11-08",
+      "due_date": "2027-01-07",
+      "currency": "INR",
+      "subtotal": "15977.92",
+      "tax": "2876.03",
+      "total": "18853.95",
+      "items": [
+        {
+          "item_name": "Freight Charges",
+          "quantity": 4,
+          "unit_price": "3994.48",
+          "line_total": "15977.92"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_010.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "exact_resubmission",
+    "detail": "identical copy of invoice_005.pdf (ABC-6242)",
+    "duplicate_of": "invoice_005.pdf",
+    "layout": "receipt",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6242",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6242",
+      "invoice_date": "2026-07-30",
+      "due_date": "2026-08-29",
+      "currency": "INR",
+      "subtotal": "134921.88",
+      "tax": "6746.09",
+      "total": "141667.97",
+      "items": [
+        {
+          "item_name": "Keyboard",
+          "quantity": 9,
+          "unit_price": "1129.67",
+          "line_total": "10167.03"
+        },
+        {
+          "item_name": "Laptop Stand",
+          "quantity": 3,
+          "unit_price": "1845.92",
+          "line_total": "5537.76"
+        },
+        {
+          "item_name": "Monitor",
+          "quantity": 9,
+          "unit_price": "10462.96",
+          "line_total": "94166.64"
+        },
+        {
+          "item_name": "Mouse",
+          "quantity": 5,
+          "unit_price": "991.63",
+          "line_total": "4958.15"
+        },
+        {
+          "item_name": "USB-C Hub",
+          "quantity": 10,
+          "unit_price": "2009.23",
+          "line_total": "20092.30"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_011.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "line_total",
+    "detail": "'Keyboard': 4 x 1235.97 = 4943.88, but line total says 4993.88",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6251",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6251",
+      "invoice_date": "2026-09-24",
+      "due_date": "2026-11-23",
+      "currency": "INR",
+      "subtotal": "4943.88",
+      "tax": "889.90",
+      "total": "5833.78",
+      "items": [
+        {
+          "item_name": "Keyboard",
+          "quantity": 4,
+          "unit_price": "1235.97",
+          "line_total": "4943.88"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_012.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "same_number_new_content",
+    "detail": "reuses ABC Technologies invoice number ABC-6242 from invoice_005.pdf with different date/items",
+    "duplicate_of": "invoice_005.pdf",
+    "layout": "classic",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6242",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6242",
+      "invoice_date": "2026-08-22",
+      "due_date": "2026-10-06",
+      "currency": "INR",
+      "subtotal": "54546.92",
+      "tax": "0.00",
+      "total": "54546.92",
+      "items": [
+        {
+          "item_name": "Monitor",
+          "quantity": 3,
+          "unit_price": "10982.44",
+          "line_total": "32947.32"
+        },
+        {
+          "item_name": "USB-C Hub",
+          "quantity": 5,
+          "unit_price": "1470.68",
+          "line_total": "7353.40"
+        },
+        {
+          "item_name": "Laptop Stand",
+          "quantity": 1,
+          "unit_price": "2118.28",
+          "line_total": "2118.28"
+        },
+        {
+          "item_name": "Mouse",
+          "quantity": 12,
+          "unit_price": "1010.66",
+          "line_total": "12127.92"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_013.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-3261",
+    "expected": {
+      "vendor": "Nimbus Cloud Services",
+      "invoice_number": "NCS-3261",
+      "invoice_date": "2026-09-12",
+      "due_date": "2026-09-27",
+      "currency": "INR",
+      "subtotal": "54963.88",
+      "tax": "2748.19",
+      "total": "57712.07",
+      "items": [
+        {
+          "item_name": "Object Storage (GB)",
+          "quantity": 2,
+          "unit_price": "5.04",
+          "line_total": "10.08"
+        },
+        {
+          "item_name": "Cloud Compute (hours)",
+          "quantity": 2,
+          "unit_price": "35.65",
+          "line_total": "71.30"
+        },
+        {
+          "item_name": "Support Plan",
+          "quantity": 4,
+          "unit_price": "9233.89",
+          "line_total": "36935.56"
+        },
+        {
+          "item_name": "Managed Database",
+          "quantity": 2,
+          "unit_price": "8973.47",
+          "line_total": "17946.94"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_014.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3044",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3044",
+      "invoice_date": "2026-09-28",
+      "due_date": "2026-11-12",
+      "currency": "INR",
+      "subtotal": "39605.78",
+      "tax": "4752.69",
+      "total": "44358.47",
+      "items": [
+        {
+          "item_name": "Loading Labour",
+          "quantity": 4,
+          "unit_price": "848.14",
+          "line_total": "3392.56"
+        },
+        {
+          "item_name": "Freight Charges",
+          "quantity": 7,
+          "unit_price": "3372.35",
+          "line_total": "23606.45"
+        },
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 11,
+          "unit_price": "1146.07",
+          "line_total": "12606.77"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_015.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "tax_amount",
+    "detail": "12% of 1926.12 is 231.13, but tax says 241.13",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7076",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7076",
+      "invoice_date": "2026-11-09",
+      "due_date": "2026-12-24",
+      "currency": "INR",
+      "subtotal": "1926.12",
+      "tax": "231.13",
+      "total": "2157.25",
+      "items": [
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 4,
+          "unit_price": "481.53",
+          "line_total": "1926.12"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_016.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "subtotal",
+    "detail": "line totals add up to 17911.34, but subtotal says 17661.34",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7085",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7085",
+      "invoice_date": "2026-10-22",
+      "due_date": "2026-12-06",
+      "currency": "INR",
+      "subtotal": "17911.34",
+      "tax": "895.57",
+      "total": "18806.91",
+      "items": [
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 11,
+          "unit_price": "217.88",
+          "line_total": "2396.68"
+        },
+        {
+          "item_name": "Desk Organizer",
+          "quantity": 3,
+          "unit_price": "423.32",
+          "line_total": "1269.96"
+        },
+        {
+          "item_name": "Ergonomic Chair",
+          "quantity": 2,
+          "unit_price": "7122.35",
+          "line_total": "14244.70"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_017.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "invoice_number",
+    "detail": "invoice number is missing",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-3269",
+    "expected": {
+      "vendor": "Nimbus Cloud Services",
+      "invoice_number": "NCS-3269",
+      "invoice_date": "2026-11-05",
+      "due_date": "2027-01-04",
+      "currency": "USD",
+      "subtotal": "6562.37",
+      "tax": "787.48",
+      "total": "7349.85",
+      "items": [
+        {
+          "item_name": "Cloud Compute (hours)",
+          "quantity": 5,
+          "unit_price": "9.80",
+          "line_total": "49.00"
+        },
+        {
+          "item_name": "Managed Database",
+          "quantity": 1,
+          "unit_price": "6497.59",
+          "line_total": "6497.59"
+        },
+        {
+          "item_name": "Object Storage (GB)",
+          "quantity": 3,
+          "unit_price": "5.26",
+          "line_total": "15.78"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_018.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "invoice_date",
+    "detail": "invoice date is missing",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6254",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6254",
+      "invoice_date": "2026-08-18",
+      "due_date": "2026-10-17",
+      "currency": "INR",
+      "subtotal": "87601.88",
+      "tax": "10512.23",
+      "total": "98114.11",
+      "items": [
+        {
+          "item_name": "Keyboard",
+          "quantity": 3,
+          "unit_price": "909.65",
+          "line_total": "2728.95"
+        },
+        {
+          "item_name": "Monitor",
+          "quantity": 5,
+          "unit_price": "14647.29",
+          "line_total": "73236.45"
+        },
+        {
+          "item_name": "USB-C Hub",
+          "quantity": 1,
+          "unit_price": "1837.97",
+          "line_total": "1837.97"
+        },
+        {
+          "item_name": "Laptop Stand",
+          "quantity": 4,
+          "unit_price": "1254.12",
+          "line_total": "5016.48"
+        },
+        {
+          "item_name": "Mouse",
+          "quantity": 11,
+          "unit_price": "434.73",
+          "line_total": "4782.03"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_019.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1942",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1942",
+      "invoice_date": "2026-08-15",
+      "due_date": "2026-09-14",
+      "currency": "INR",
+      "subtotal": "13624.80",
+      "tax": "2452.46",
+      "total": "16077.26",
+      "items": [
+        {
+          "item_name": "Printer Ink",
+          "quantity": 12,
+          "unit_price": "1135.40",
+          "line_total": "13624.80"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_020.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3046",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3046",
+      "invoice_date": "2026-09-02",
+      "due_date": "2026-10-02",
+      "currency": "USD",
+      "subtotal": "35075.30",
+      "tax": "0.00",
+      "total": "35075.30",
+      "items": [
+        {
+          "item_name": "Freight Charges",
+          "quantity": 4,
+          "unit_price": "6826.62",
+          "line_total": "27306.48"
+        },
+        {
+          "item_name": "Loading Labour",
+          "quantity": 6,
+          "unit_price": "900.01",
+          "line_total": "5400.06"
+        },
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 4,
+          "unit_price": "592.19",
+          "line_total": "2368.76"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_021.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "grand_total",
+    "detail": "subtotal + tax = 49763.80, but total says 49753.80",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1206",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1206",
+      "invoice_date": "2026-11-03",
+      "due_date": "2026-12-18",
+      "currency": "INR",
+      "subtotal": "44431.96",
+      "tax": "5331.84",
+      "total": "49763.80",
+      "items": [
+        {
+          "item_name": "Warehousing (per day)",
+          "quantity": 11,
+          "unit_price": "3711.60",
+          "line_total": "40827.60"
+        },
+        {
+          "item_name": "Packaging",
+          "quantity": 9,
+          "unit_price": "317.02",
+          "line_total": "2853.18"
+        },
+        {
+          "item_name": "Express Courier",
+          "quantity": 1,
+          "unit_price": "751.18",
+          "line_total": "751.18"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_022.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "unit_cost",
+    "detail": "unit cost is blank for line item 'Ergonomic Chair'",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7094",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7094",
+      "invoice_date": "2026-11-20",
+      "due_date": "2027-01-19",
+      "currency": "INR",
+      "subtotal": "79931.20",
+      "tax": "9591.74",
+      "total": "89522.94",
+      "items": [
+        {
+          "item_name": "Ergonomic Chair",
+          "quantity": 10,
+          "unit_price": "7993.12",
+          "line_total": "79931.20"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_023.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "line_total",
+    "detail": "'Laptop Stand': 12 x 1375.04 = 16500.48, but line total says 16510.48",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6260",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6260",
+      "invoice_date": "2026-08-31",
+      "due_date": "2026-09-30",
+      "currency": "INR",
+      "subtotal": "211050.61",
+      "tax": "37989.11",
+      "total": "249039.72",
+      "items": [
+        {
+          "item_name": "Monitor",
+          "quantity": 11,
+          "unit_price": "15564.62",
+          "line_total": "171210.82"
+        },
+        {
+          "item_name": "Keyboard",
+          "quantity": 6,
+          "unit_price": "1854.86",
+          "line_total": "11129.16"
+        },
+        {
+          "item_name": "Laptop Stand",
+          "quantity": 12,
+          "unit_price": "1375.04",
+          "line_total": "16500.48"
+        },
+        {
+          "item_name": "Mouse",
+          "quantity": 9,
+          "unit_price": "466.83",
+          "line_total": "4201.47"
+        },
+        {
+          "item_name": "USB-C Hub",
+          "quantity": 4,
+          "unit_price": "2002.17",
+          "line_total": "8008.68"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_024.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7100",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7100",
+      "invoice_date": "2026-09-21",
+      "due_date": "2026-11-05",
+      "currency": "INR",
+      "subtotal": "105151.06",
+      "tax": "12618.13",
+      "total": "117769.19",
+      "items": [
+        {
+          "item_name": "Ergonomic Chair",
+          "quantity": 9,
+          "unit_price": "10961.71",
+          "line_total": "98655.39"
+        },
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 12,
+          "unit_price": "261.20",
+          "line_total": "3134.40"
+        },
+        {
+          "item_name": "Desk Organizer",
+          "quantity": 11,
+          "unit_price": "305.57",
+          "line_total": "3361.27"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_025.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "total",
+    "detail": "grand total is missing",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3051",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3051",
+      "invoice_date": "2026-09-28",
+      "due_date": "2026-11-27",
+      "currency": "INR",
+      "subtotal": "6175.66",
+      "tax": "0.00",
+      "total": "6175.66",
+      "items": [
+        {
+          "item_name": "Freight Charges",
+          "quantity": 1,
+          "unit_price": "2484.58",
+          "line_total": "2484.58"
+        },
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 4,
+          "unit_price": "922.77",
+          "line_total": "3691.08"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_026.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7104",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7104",
+      "invoice_date": "2026-11-19",
+      "due_date": "2026-12-19",
+      "currency": "INR",
+      "subtotal": "2318.28",
+      "tax": "417.29",
+      "total": "2735.57",
+      "items": [
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 2,
+          "unit_price": "428.62",
+          "line_total": "857.24"
+        },
+        {
+          "item_name": "Desk Organizer",
+          "quantity": 4,
+          "unit_price": "365.26",
+          "line_total": "1461.04"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_027.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1950",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1950",
+      "invoice_date": "2026-09-30",
+      "due_date": "2026-10-15",
+      "currency": "INR",
+      "subtotal": "12040.14",
+      "tax": "1444.82",
+      "total": "13484.96",
+      "items": [
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 3,
+          "unit_price": "245.54",
+          "line_total": "736.62"
+        },
+        {
+          "item_name": "Stapler",
+          "quantity": 8,
+          "unit_price": "204.93",
+          "line_total": "1639.44"
+        },
+        {
+          "item_name": "Printer Ink",
+          "quantity": 4,
+          "unit_price": "1063.47",
+          "line_total": "4253.88"
+        },
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 9,
+          "unit_price": "308.79",
+          "line_total": "2779.11"
+        },
+        {
+          "item_name": "Paper Ream",
+          "quantity": 11,
+          "unit_price": "239.19",
+          "line_total": "2631.09"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_028.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "tax_rate",
+    "detail": "tax rate not stated (tax amount 0.00 is printed)",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1212",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1212",
+      "invoice_date": "2026-10-03",
+      "due_date": "2026-12-02",
+      "currency": "INR",
+      "subtotal": "29736.08",
+      "tax": "0.00",
+      "total": "29736.08",
+      "items": [
+        {
+          "item_name": "Delivery",
+          "quantity": 4,
+          "unit_price": "651.02",
+          "line_total": "2604.08"
+        },
+        {
+          "item_name": "Packaging",
+          "quantity": 12,
+          "unit_price": "200.14",
+          "line_total": "2401.68"
+        },
+        {
+          "item_name": "Warehousing (per day)",
+          "quantity": 12,
+          "unit_price": "2060.86",
+          "line_total": "24730.32"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_029.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6264",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6264",
+      "invoice_date": "2026-09-24",
+      "due_date": "2026-10-24",
+      "currency": "INR",
+      "subtotal": "136475.29",
+      "tax": "6823.76",
+      "total": "143299.05",
+      "items": [
+        {
+          "item_name": "USB-C Hub",
+          "quantity": 8,
+          "unit_price": "915.45",
+          "line_total": "7323.60"
+        },
+        {
+          "item_name": "Keyboard",
+          "quantity": 6,
+          "unit_price": "1582.79",
+          "line_total": "9496.74"
+        },
+        {
+          "item_name": "Monitor",
+          "quantity": 7,
+          "unit_price": "15787.51",
+          "line_total": "110512.57"
+        },
+        {
+          "item_name": "Mouse",
+          "quantity": 9,
+          "unit_price": "1015.82",
+          "line_total": "9142.38"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_030.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "exact_resubmission",
+    "detail": "identical copy of invoice_019.pdf (BRI-1942)",
+    "duplicate_of": "invoice_019.pdf",
+    "layout": "table",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1942",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1942",
+      "invoice_date": "2026-08-15",
+      "due_date": "2026-09-14",
+      "currency": "INR",
+      "subtotal": "13624.80",
+      "tax": "2452.46",
+      "total": "16077.26",
+      "items": [
+        {
+          "item_name": "Printer Ink",
+          "quantity": 12,
+          "unit_price": "1135.40",
+          "line_total": "13624.80"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_031.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7110",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7110",
+      "invoice_date": "2026-11-15",
+      "due_date": "2027-01-14",
+      "currency": "INR",
+      "subtotal": "134488.81",
+      "tax": "0.00",
+      "total": "134488.81",
+      "items": [
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 3,
+          "unit_price": "167.67",
+          "line_total": "503.01"
+        },
+        {
+          "item_name": "Desk Organizer",
+          "quantity": 7,
+          "unit_price": "637.90",
+          "line_total": "4465.30"
+        },
+        {
+          "item_name": "Ergonomic Chair",
+          "quantity": 10,
+          "unit_price": "12952.05",
+          "line_total": "129520.50"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_032.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1951",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1951",
+      "invoice_date": "2026-10-24",
+      "due_date": "2026-11-08",
+      "currency": "EUR",
+      "subtotal": "5992.44",
+      "tax": "1078.64",
+      "total": "7071.08",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 8,
+          "unit_price": "257.10",
+          "line_total": "2056.80"
+        },
+        {
+          "item_name": "Stapler",
+          "quantity": 6,
+          "unit_price": "369.43",
+          "line_total": "2216.58"
+        },
+        {
+          "item_name": "Paper Ream",
+          "quantity": 7,
+          "unit_price": "245.58",
+          "line_total": "1719.06"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_033.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "subtotal",
+    "detail": "line totals add up to 5408.60, but subtotal says 5908.60",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3060",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3060",
+      "invoice_date": "2026-08-18",
+      "due_date": "2026-09-02",
+      "currency": "INR",
+      "subtotal": "5408.60",
+      "tax": "0.00",
+      "total": "5408.60",
+      "items": [
+        {
+          "item_name": "Loading Labour",
+          "quantity": 4,
+          "unit_price": "1352.15",
+          "line_total": "5408.60"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_034.pdf",
+    "status": "invalid",
+    "discrepancy": "invalid_date",
+    "subtype": "future_date",
+    "detail": "invoice date 2027-11-01 is in the future",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-3272",
+    "expected": {
+      "vendor": "Nimbus Cloud Services",
+      "invoice_number": "NCS-3272",
+      "invoice_date": "2026-08-28",
+      "due_date": "2026-10-12",
+      "currency": "INR",
+      "subtotal": "52883.58",
+      "tax": "9519.04",
+      "total": "62402.62",
+      "items": [
+        {
+          "item_name": "Object Storage (GB)",
+          "quantity": 11,
+          "unit_price": "2.58",
+          "line_total": "28.38"
+        },
+        {
+          "item_name": "Managed Database",
+          "quantity": 10,
+          "unit_price": "5285.52",
+          "line_total": "52855.20"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_035.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "invoice_number",
+    "detail": "invoice number is missing",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3062",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3062",
+      "invoice_date": "2026-08-26",
+      "due_date": "2026-09-25",
+      "currency": "INR",
+      "subtotal": "35013.35",
+      "tax": "6302.40",
+      "total": "41315.75",
+      "items": [
+        {
+          "item_name": "Loading Labour",
+          "quantity": 10,
+          "unit_price": "533.65",
+          "line_total": "5336.50"
+        },
+        {
+          "item_name": "Freight Charges",
+          "quantity": 5,
+          "unit_price": "5935.37",
+          "line_total": "29676.85"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_036.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "tax_rate",
+    "detail": "tax rate not stated (tax amount 8327.51 is printed)",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3067",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3067",
+      "invoice_date": "2026-11-24",
+      "due_date": "2027-01-23",
+      "currency": "EUR",
+      "subtotal": "69395.89",
+      "tax": "8327.51",
+      "total": "77723.40",
+      "items": [
+        {
+          "item_name": "Freight Charges",
+          "quantity": 9,
+          "unit_price": "6491.86",
+          "line_total": "58426.74"
+        },
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 11,
+          "unit_price": "785.71",
+          "line_total": "8642.81"
+        },
+        {
+          "item_name": "Loading Labour",
+          "quantity": 2,
+          "unit_price": "1163.17",
+          "line_total": "2326.34"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_037.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1220",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1220",
+      "invoice_date": "2026-09-27",
+      "due_date": "2026-11-26",
+      "currency": "INR",
+      "subtotal": "11650.16",
+      "tax": "2097.03",
+      "total": "13747.19",
+      "items": [
+        {
+          "item_name": "Packaging",
+          "quantity": 12,
+          "unit_price": "441.93",
+          "line_total": "5303.16"
+        },
+        {
+          "item_name": "Delivery",
+          "quantity": 11,
+          "unit_price": "577.00",
+          "line_total": "6347.00"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_038.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1953",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1953",
+      "invoice_date": "2026-08-09",
+      "due_date": "2026-09-23",
+      "currency": "INR",
+      "subtotal": "17260.44",
+      "tax": "3106.88",
+      "total": "20367.32",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 10,
+          "unit_price": "349.99",
+          "line_total": "3499.90"
+        },
+        {
+          "item_name": "Printer Ink",
+          "quantity": 11,
+          "unit_price": "1196.74",
+          "line_total": "13164.14"
+        },
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 6,
+          "unit_price": "99.40",
+          "line_total": "596.40"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_039.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1959",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1959",
+      "invoice_date": "2026-10-26",
+      "due_date": "2026-12-25",
+      "currency": "EUR",
+      "subtotal": "5279.52",
+      "tax": "0.00",
+      "total": "5279.52",
+      "items": [
+        {
+          "item_name": "Stapler",
+          "quantity": 12,
+          "unit_price": "210.52",
+          "line_total": "2526.24"
+        },
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 9,
+          "unit_price": "93.32",
+          "line_total": "839.88"
+        },
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 9,
+          "unit_price": "212.60",
+          "line_total": "1913.40"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_040.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3075",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3075",
+      "invoice_date": "2026-09-26",
+      "due_date": "2026-11-10",
+      "currency": "USD",
+      "subtotal": "41662.16",
+      "tax": "4999.46",
+      "total": "46661.62",
+      "items": [
+        {
+          "item_name": "Loading Labour",
+          "quantity": 5,
+          "unit_price": "790.45",
+          "line_total": "3952.25"
+        },
+        {
+          "item_name": "Freight Charges",
+          "quantity": 7,
+          "unit_price": "4551.23",
+          "line_total": "31858.61"
+        },
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 5,
+          "unit_price": "1170.26",
+          "line_total": "5851.30"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_041.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "quantity",
+    "detail": "quantity is blank for line item 'Warehousing (per day)'",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1228",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1228",
+      "invoice_date": "2026-11-01",
+      "due_date": "2026-12-01",
+      "currency": "EUR",
+      "subtotal": "12609.66",
+      "tax": "630.48",
+      "total": "13240.14",
+      "items": [
+        {
+          "item_name": "Warehousing (per day)",
+          "quantity": 2,
+          "unit_price": "3390.80",
+          "line_total": "6781.60"
+        },
+        {
+          "item_name": "Express Courier",
+          "quantity": 4,
+          "unit_price": "1013.59",
+          "line_total": "4054.36"
+        },
+        {
+          "item_name": "Delivery",
+          "quantity": 2,
+          "unit_price": "886.85",
+          "line_total": "1773.70"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_042.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "same_number_new_content",
+    "detail": "reuses BlueRiver Logistics invoice number BRL-3044 from invoice_014.pdf with different date/items",
+    "duplicate_of": "invoice_014.pdf",
+    "layout": "modern",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3044",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3044",
+      "invoice_date": "2026-10-21",
+      "due_date": "2026-11-05",
+      "currency": "INR",
+      "subtotal": "93802.42",
+      "tax": "4690.12",
+      "total": "98492.54",
+      "items": [
+        {
+          "item_name": "Loading Labour",
+          "quantity": 5,
+          "unit_price": "518.54",
+          "line_total": "2592.70"
+        },
+        {
+          "item_name": "Freight Charges",
+          "quantity": 12,
+          "unit_price": "7600.81",
+          "line_total": "91209.72"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_043.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3078",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3078",
+      "invoice_date": "2026-08-07",
+      "due_date": "2026-10-06",
+      "currency": "INR",
+      "subtotal": "63832.02",
+      "tax": "7659.84",
+      "total": "71491.86",
+      "items": [
+        {
+          "item_name": "Freight Charges",
+          "quantity": 8,
+          "unit_price": "7019.68",
+          "line_total": "56157.44"
+        },
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 8,
+          "unit_price": "746.57",
+          "line_total": "5972.56"
+        },
+        {
+          "item_name": "Loading Labour",
+          "quantity": 3,
+          "unit_price": "567.34",
+          "line_total": "1702.02"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_044.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7118",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7118",
+      "invoice_date": "2026-11-06",
+      "due_date": "2026-12-21",
+      "currency": "INR",
+      "subtotal": "2036.43",
+      "tax": "101.82",
+      "total": "2138.25",
+      "items": [
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 11,
+          "unit_price": "185.13",
+          "line_total": "2036.43"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_045.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6273",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6273",
+      "invoice_date": "2026-09-08",
+      "due_date": "2026-09-23",
+      "currency": "INR",
+      "subtotal": "138551.19",
+      "tax": "0.00",
+      "total": "138551.19",
+      "items": [
+        {
+          "item_name": "Laptop Stand",
+          "quantity": 8,
+          "unit_price": "1760.56",
+          "line_total": "14084.48"
+        },
+        {
+          "item_name": "Mouse",
+          "quantity": 5,
+          "unit_price": "1071.39",
+          "line_total": "5356.95"
+        },
+        {
+          "item_name": "Monitor",
+          "quantity": 7,
+          "unit_price": "13404.28",
+          "line_total": "93829.96"
+        },
+        {
+          "item_name": "USB-C Hub",
+          "quantity": 10,
+          "unit_price": "2527.98",
+          "line_total": "25279.80"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_046.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1230",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1230",
+      "invoice_date": "2026-09-29",
+      "due_date": "2026-11-28",
+      "currency": "INR",
+      "subtotal": "7490.67",
+      "tax": "1348.32",
+      "total": "8838.99",
+      "items": [
+        {
+          "item_name": "Express Courier",
+          "quantity": 9,
+          "unit_price": "698.38",
+          "line_total": "6285.42"
+        },
+        {
+          "item_name": "Delivery",
+          "quantity": 3,
+          "unit_price": "401.75",
+          "line_total": "1205.25"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_047.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1964",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1964",
+      "invoice_date": "2026-10-02",
+      "due_date": "2026-10-17",
+      "currency": "INR",
+      "subtotal": "8427.27",
+      "tax": "421.36",
+      "total": "8848.63",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 4,
+          "unit_price": "236.68",
+          "line_total": "946.72"
+        },
+        {
+          "item_name": "Paper Ream",
+          "quantity": 11,
+          "unit_price": "296.63",
+          "line_total": "3262.93"
+        },
+        {
+          "item_name": "Stapler",
+          "quantity": 11,
+          "unit_price": "383.42",
+          "line_total": "4217.62"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_048.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1233",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1233",
+      "invoice_date": "2026-09-30",
+      "due_date": "2026-10-15",
+      "currency": "EUR",
+      "subtotal": "1804.77",
+      "tax": "216.57",
+      "total": "2021.34",
+      "items": [
+        {
+          "item_name": "Delivery",
+          "quantity": 3,
+          "unit_price": "601.59",
+          "line_total": "1804.77"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_049.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "tax_amount",
+    "detail": "12% of 67791.32 is 8134.96, but tax says 8234.96",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3085",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3085",
+      "invoice_date": "2026-11-22",
+      "due_date": "2026-12-07",
+      "currency": "INR",
+      "subtotal": "67791.32",
+      "tax": "8134.96",
+      "total": "75926.28",
+      "items": [
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 2,
+          "unit_price": "1083.85",
+          "line_total": "2167.70"
+        },
+        {
+          "item_name": "Loading Labour",
+          "quantity": 1,
+          "unit_price": "1066.26",
+          "line_total": "1066.26"
+        },
+        {
+          "item_name": "Freight Charges",
+          "quantity": 12,
+          "unit_price": "5379.78",
+          "line_total": "64557.36"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_050.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1972",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1972",
+      "invoice_date": "2026-08-29",
+      "due_date": "2026-10-28",
+      "currency": "INR",
+      "subtotal": "13448.73",
+      "tax": "2420.77",
+      "total": "15869.50",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 2,
+          "unit_price": "304.01",
+          "line_total": "608.02"
+        },
+        {
+          "item_name": "Stapler",
+          "quantity": 6,
+          "unit_price": "253.80",
+          "line_total": "1522.80"
+        },
+        {
+          "item_name": "Paper Ream",
+          "quantity": 6,
+          "unit_price": "252.60",
+          "line_total": "1515.60"
+        },
+        {
+          "item_name": "Printer Ink",
+          "quantity": 11,
+          "unit_price": "837.10",
+          "line_total": "9208.10"
+        },
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 3,
+          "unit_price": "198.07",
+          "line_total": "594.21"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_051.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-3273",
+    "expected": {
+      "vendor": "Nimbus Cloud Services",
+      "invoice_number": "NCS-3273",
+      "invoice_date": "2026-11-19",
+      "due_date": "2026-12-19",
+      "currency": "INR",
+      "subtotal": "82605.28",
+      "tax": "14868.95",
+      "total": "97474.23",
+      "items": [
+        {
+          "item_name": "Cloud Compute (hours)",
+          "quantity": 2,
+          "unit_price": "39.64",
+          "line_total": "79.28"
+        },
+        {
+          "item_name": "Object Storage (GB)",
+          "quantity": 7,
+          "unit_price": "4.63",
+          "line_total": "32.41"
+        },
+        {
+          "item_name": "Support Plan",
+          "quantity": 1,
+          "unit_price": "11896.06",
+          "line_total": "11896.06"
+        },
+        {
+          "item_name": "Managed Database",
+          "quantity": 9,
+          "unit_price": "7844.17",
+          "line_total": "70597.53"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_052.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3093",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3093",
+      "invoice_date": "2026-07-30",
+      "due_date": "2026-09-13",
+      "currency": "EUR",
+      "subtotal": "38794.90",
+      "tax": "1939.75",
+      "total": "40734.65",
+      "items": [
+        {
+          "item_name": "Freight Charges",
+          "quantity": 5,
+          "unit_price": "7758.98",
+          "line_total": "38794.90"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_053.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6274",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6274",
+      "invoice_date": "2026-10-03",
+      "due_date": "2026-12-02",
+      "currency": "EUR",
+      "subtotal": "173772.92",
+      "tax": "20852.75",
+      "total": "194625.67",
+      "items": [
+        {
+          "item_name": "Mouse",
+          "quantity": 2,
+          "unit_price": "594.51",
+          "line_total": "1189.02"
+        },
+        {
+          "item_name": "Laptop Stand",
+          "quantity": 2,
+          "unit_price": "1809.65",
+          "line_total": "3619.30"
+        },
+        {
+          "item_name": "USB-C Hub",
+          "quantity": 2,
+          "unit_price": "2597.93",
+          "line_total": "5195.86"
+        },
+        {
+          "item_name": "Keyboard",
+          "quantity": 3,
+          "unit_price": "2106.46",
+          "line_total": "6319.38"
+        },
+        {
+          "item_name": "Monitor",
+          "quantity": 12,
+          "unit_price": "13120.78",
+          "line_total": "157449.36"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_054.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "exact_resubmission",
+    "detail": "identical copy of invoice_032.pdf (BRI-1951)",
+    "duplicate_of": "invoice_032.pdf",
+    "layout": "classic",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1951",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1951",
+      "invoice_date": "2026-10-24",
+      "due_date": "2026-11-08",
+      "currency": "EUR",
+      "subtotal": "5992.44",
+      "tax": "1078.64",
+      "total": "7071.08",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 8,
+          "unit_price": "257.10",
+          "line_total": "2056.80"
+        },
+        {
+          "item_name": "Stapler",
+          "quantity": 6,
+          "unit_price": "369.43",
+          "line_total": "2216.58"
+        },
+        {
+          "item_name": "Paper Ream",
+          "quantity": 7,
+          "unit_price": "245.58",
+          "line_total": "1719.06"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_055.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7122",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7122",
+      "invoice_date": "2026-10-20",
+      "due_date": "2026-12-04",
+      "currency": "EUR",
+      "subtotal": "86496.71",
+      "tax": "0.00",
+      "total": "86496.71",
+      "items": [
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 5,
+          "unit_price": "421.93",
+          "line_total": "2109.65"
+        },
+        {
+          "item_name": "Desk Organizer",
+          "quantity": 6,
+          "unit_price": "862.26",
+          "line_total": "5173.56"
+        },
+        {
+          "item_name": "Ergonomic Chair",
+          "quantity": 9,
+          "unit_price": "8801.50",
+          "line_total": "79213.50"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_056.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7131",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7131",
+      "invoice_date": "2026-08-08",
+      "due_date": "2026-10-07",
+      "currency": "INR",
+      "subtotal": "81228.44",
+      "tax": "4061.42",
+      "total": "85289.86",
+      "items": [
+        {
+          "item_name": "Ergonomic Chair",
+          "quantity": 8,
+          "unit_price": "9374.08",
+          "line_total": "74992.64"
+        },
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 4,
+          "unit_price": "306.50",
+          "line_total": "1226.00"
+        },
+        {
+          "item_name": "Desk Organizer",
+          "quantity": 10,
+          "unit_price": "500.98",
+          "line_total": "5009.80"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_057.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "tax_rate",
+    "detail": "tax rate not stated (tax amount 0.00 is printed)",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3101",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3101",
+      "invoice_date": "2026-09-19",
+      "due_date": "2026-11-18",
+      "currency": "INR",
+      "subtotal": "51750.58",
+      "tax": "0.00",
+      "total": "51750.58",
+      "items": [
+        {
+          "item_name": "Loading Labour",
+          "quantity": 1,
+          "unit_price": "665.47",
+          "line_total": "665.47"
+        },
+        {
+          "item_name": "Freight Charges",
+          "quantity": 9,
+          "unit_price": "5481.21",
+          "line_total": "49330.89"
+        },
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 2,
+          "unit_price": "877.11",
+          "line_total": "1754.22"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_058.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3104",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3104",
+      "invoice_date": "2026-09-03",
+      "due_date": "2026-09-18",
+      "currency": "INR",
+      "subtotal": "4718.75",
+      "tax": "849.38",
+      "total": "5568.13",
+      "items": [
+        {
+          "item_name": "Loading Labour",
+          "quantity": 5,
+          "unit_price": "943.75",
+          "line_total": "4718.75"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_059.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1241",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1241",
+      "invoice_date": "2026-09-30",
+      "due_date": "2026-10-30",
+      "currency": "INR",
+      "subtotal": "26829.39",
+      "tax": "0.00",
+      "total": "26829.39",
+      "items": [
+        {
+          "item_name": "Delivery",
+          "quantity": 11,
+          "unit_price": "848.52",
+          "line_total": "9333.72"
+        },
+        {
+          "item_name": "Warehousing (per day)",
+          "quantity": 5,
+          "unit_price": "2096.34",
+          "line_total": "10481.70"
+        },
+        {
+          "item_name": "Packaging",
+          "quantity": 12,
+          "unit_price": "159.23",
+          "line_total": "1910.76"
+        },
+        {
+          "item_name": "Express Courier",
+          "quantity": 7,
+          "unit_price": "729.03",
+          "line_total": "5103.21"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_060.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "invoice_date",
+    "detail": "invoice date is missing",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6280",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6280",
+      "invoice_date": "2026-11-07",
+      "due_date": "2026-12-07",
+      "currency": "USD",
+      "subtotal": "89165.88",
+      "tax": "16049.86",
+      "total": "105215.74",
+      "items": [
+        {
+          "item_name": "Monitor",
+          "quantity": 6,
+          "unit_price": "14860.98",
+          "line_total": "89165.88"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_061.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "grand_total",
+    "detail": "subtotal + tax = 15057.69, but total says 14807.69",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1974",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1974",
+      "invoice_date": "2026-11-16",
+      "due_date": "2027-01-15",
+      "currency": "INR",
+      "subtotal": "14340.66",
+      "tax": "717.03",
+      "total": "15057.69",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 8,
+          "unit_price": "359.02",
+          "line_total": "2872.16"
+        },
+        {
+          "item_name": "Printer Ink",
+          "quantity": 5,
+          "unit_price": "1302.36",
+          "line_total": "6511.80"
+        },
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 5,
+          "unit_price": "93.07",
+          "line_total": "465.35"
+        },
+        {
+          "item_name": "Paper Ream",
+          "quantity": 8,
+          "unit_price": "347.65",
+          "line_total": "2781.20"
+        },
+        {
+          "item_name": "Stapler",
+          "quantity": 5,
+          "unit_price": "342.03",
+          "line_total": "1710.15"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_062.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7136",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7136",
+      "invoice_date": "2026-08-28",
+      "due_date": "2026-10-12",
+      "currency": "INR",
+      "subtotal": "19671.24",
+      "tax": "2360.55",
+      "total": "22031.79",
+      "items": [
+        {
+          "item_name": "Ergonomic Chair",
+          "quantity": 2,
+          "unit_price": "8487.28",
+          "line_total": "16974.56"
+        },
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 7,
+          "unit_price": "385.24",
+          "line_total": "2696.68"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_063.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1242",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1242",
+      "invoice_date": "2026-09-06",
+      "due_date": "2026-09-21",
+      "currency": "INR",
+      "subtotal": "27619.66",
+      "tax": "1380.98",
+      "total": "29000.64",
+      "items": [
+        {
+          "item_name": "Delivery",
+          "quantity": 4,
+          "unit_price": "797.84",
+          "line_total": "3191.36"
+        },
+        {
+          "item_name": "Warehousing (per day)",
+          "quantity": 6,
+          "unit_price": "2074.10",
+          "line_total": "12444.60"
+        },
+        {
+          "item_name": "Express Courier",
+          "quantity": 11,
+          "unit_price": "849.20",
+          "line_total": "9341.20"
+        },
+        {
+          "item_name": "Packaging",
+          "quantity": 10,
+          "unit_price": "264.25",
+          "line_total": "2642.50"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_064.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7137",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7137",
+      "invoice_date": "2026-08-17",
+      "due_date": "2026-10-01",
+      "currency": "INR",
+      "subtotal": "54241.82",
+      "tax": "2712.09",
+      "total": "56953.91",
+      "items": [
+        {
+          "item_name": "Ergonomic Chair",
+          "quantity": 5,
+          "unit_price": "9425.89",
+          "line_total": "47129.45"
+        },
+        {
+          "item_name": "Desk Organizer",
+          "quantity": 12,
+          "unit_price": "522.30",
+          "line_total": "6267.60"
+        },
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 3,
+          "unit_price": "281.59",
+          "line_total": "844.77"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_065.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "same_number_new_content",
+    "detail": "reuses Bright Office Supplies invoice number BRI-1953 from invoice_038.pdf with different date/items",
+    "duplicate_of": "invoice_038.pdf",
+    "layout": "modern",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1953",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1953",
+      "invoice_date": "2026-11-14",
+      "due_date": "2027-01-13",
+      "currency": "INR",
+      "subtotal": "15125.71",
+      "tax": "1815.09",
+      "total": "16940.80",
+      "items": [
+        {
+          "item_name": "Stapler",
+          "quantity": 2,
+          "unit_price": "166.12",
+          "line_total": "332.24"
+        },
+        {
+          "item_name": "Paper Ream",
+          "quantity": 4,
+          "unit_price": "340.92",
+          "line_total": "1363.68"
+        },
+        {
+          "item_name": "Printer Ink",
+          "quantity": 11,
+          "unit_price": "1220.89",
+          "line_total": "13429.79"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_066.pdf",
+    "status": "invalid",
+    "discrepancy": "invalid_date",
+    "subtype": "malformed",
+    "detail": "invoice date '00-00-0000' is malformed",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-3275",
+    "expected": {
+      "vendor": "Nimbus Cloud Services",
+      "invoice_number": "NCS-3275",
+      "invoice_date": "2026-07-31",
+      "due_date": "2026-08-30",
+      "currency": "INR",
+      "subtotal": "109077.44",
+      "tax": "13089.29",
+      "total": "122166.73",
+      "items": [
+        {
+          "item_name": "Support Plan",
+          "quantity": 11,
+          "unit_price": "8895.18",
+          "line_total": "97846.98"
+        },
+        {
+          "item_name": "Managed Database",
+          "quantity": 2,
+          "unit_price": "5451.80",
+          "line_total": "10903.60"
+        },
+        {
+          "item_name": "Object Storage (GB)",
+          "quantity": 8,
+          "unit_price": "2.12",
+          "line_total": "16.96"
+        },
+        {
+          "item_name": "Cloud Compute (hours)",
+          "quantity": 10,
+          "unit_price": "30.99",
+          "line_total": "309.90"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_067.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "tax_amount",
+    "detail": "5% of 3291.58 is 164.58, but tax says 414.58",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7139",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7139",
+      "invoice_date": "2026-08-04",
+      "due_date": "2026-09-03",
+      "currency": "USD",
+      "subtotal": "3291.58",
+      "tax": "164.58",
+      "total": "3456.16",
+      "items": [
+        {
+          "item_name": "Desk Organizer",
+          "quantity": 5,
+          "unit_price": "572.84",
+          "line_total": "2864.20"
+        },
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 2,
+          "unit_price": "213.69",
+          "line_total": "427.38"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_068.pdf",
+    "status": "invalid",
+    "discrepancy": "invalid_date",
+    "subtype": "due_before_invoice",
+    "detail": "due date 2026-08-08 is before invoice date 2026-08-30",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-3278",
+    "expected": {
+      "vendor": "Nimbus Cloud Services",
+      "invoice_number": "NCS-3278",
+      "invoice_date": "2026-08-30",
+      "due_date": "2026-10-14",
+      "currency": "INR",
+      "subtotal": "104570.81",
+      "tax": "0.00",
+      "total": "104570.81",
+      "items": [
+        {
+          "item_name": "Cloud Compute (hours)",
+          "quantity": 1,
+          "unit_price": "36.27",
+          "line_total": "36.27"
+        },
+        {
+          "item_name": "Object Storage (GB)",
+          "quantity": 6,
+          "unit_price": "3.11",
+          "line_total": "18.66"
+        },
+        {
+          "item_name": "Support Plan",
+          "quantity": 8,
+          "unit_price": "9662.97",
+          "line_total": "77303.76"
+        },
+        {
+          "item_name": "Managed Database",
+          "quantity": 4,
+          "unit_price": "6803.03",
+          "line_total": "27212.12"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_069.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1976",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1976",
+      "invoice_date": "2026-08-11",
+      "due_date": "2026-09-10",
+      "currency": "INR",
+      "subtotal": "9150.41",
+      "tax": "0.00",
+      "total": "9150.41",
+      "items": [
+        {
+          "item_name": "Paper Ream",
+          "quantity": 1,
+          "unit_price": "328.90",
+          "line_total": "328.90"
+        },
+        {
+          "item_name": "Printer Ink",
+          "quantity": 6,
+          "unit_price": "1019.25",
+          "line_total": "6115.50"
+        },
+        {
+          "item_name": "Stapler",
+          "quantity": 3,
+          "unit_price": "377.87",
+          "line_total": "1133.61"
+        },
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 10,
+          "unit_price": "157.24",
+          "line_total": "1572.40"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_070.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "subtotal",
+    "detail": "line totals add up to 13213.22, but subtotal says 13223.22",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1245",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1245",
+      "invoice_date": "2026-08-16",
+      "due_date": "2026-09-15",
+      "currency": "INR",
+      "subtotal": "13213.22",
+      "tax": "1585.59",
+      "total": "14798.81",
+      "items": [
+        {
+          "item_name": "Delivery",
+          "quantity": 9,
+          "unit_price": "564.26",
+          "line_total": "5078.34"
+        },
+        {
+          "item_name": "Express Courier",
+          "quantity": 3,
+          "unit_price": "744.08",
+          "line_total": "2232.24"
+        },
+        {
+          "item_name": "Packaging",
+          "quantity": 11,
+          "unit_price": "116.89",
+          "line_total": "1285.79"
+        },
+        {
+          "item_name": "Warehousing (per day)",
+          "quantity": 3,
+          "unit_price": "1538.95",
+          "line_total": "4616.85"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_071.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1983",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1983",
+      "invoice_date": "2026-09-28",
+      "due_date": "2026-10-13",
+      "currency": "INR",
+      "subtotal": "18286.66",
+      "tax": "2194.40",
+      "total": "20481.06",
+      "items": [
+        {
+          "item_name": "Paper Ream",
+          "quantity": 9,
+          "unit_price": "297.26",
+          "line_total": "2675.34"
+        },
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 2,
+          "unit_price": "238.11",
+          "line_total": "476.22"
+        },
+        {
+          "item_name": "Printer Ink",
+          "quantity": 9,
+          "unit_price": "990.38",
+          "line_total": "8913.42"
+        },
+        {
+          "item_name": "Stapler",
+          "quantity": 10,
+          "unit_price": "134.20",
+          "line_total": "1342.00"
+        },
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 12,
+          "unit_price": "406.64",
+          "line_total": "4879.68"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_072.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "same_number_new_content",
+    "detail": "reuses Bright Office Supplies invoice number BRI-1972 from invoice_050.pdf with different date/items",
+    "duplicate_of": "invoice_050.pdf",
+    "layout": "table",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1972",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1972",
+      "invoice_date": "2026-11-16",
+      "due_date": "2026-12-01",
+      "currency": "INR",
+      "subtotal": "5377.08",
+      "tax": "967.87",
+      "total": "6344.95",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 12,
+          "unit_price": "448.09",
+          "line_total": "5377.08"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_073.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6283",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6283",
+      "invoice_date": "2026-11-13",
+      "due_date": "2026-11-28",
+      "currency": "INR",
+      "subtotal": "112325.56",
+      "tax": "20218.60",
+      "total": "132544.16",
+      "items": [
+        {
+          "item_name": "Laptop Stand",
+          "quantity": 10,
+          "unit_price": "1990.82",
+          "line_total": "19908.20"
+        },
+        {
+          "item_name": "Monitor",
+          "quantity": 5,
+          "unit_price": "16515.10",
+          "line_total": "82575.50"
+        },
+        {
+          "item_name": "Mouse",
+          "quantity": 9,
+          "unit_price": "1093.54",
+          "line_total": "9841.86"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_074.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "classic",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7143",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7143",
+      "invoice_date": "2026-10-09",
+      "due_date": "2026-11-08",
+      "currency": "EUR",
+      "subtotal": "99447.11",
+      "tax": "11933.65",
+      "total": "111380.76",
+      "items": [
+        {
+          "item_name": "Ergonomic Chair",
+          "quantity": 7,
+          "unit_price": "13650.54",
+          "line_total": "95553.78"
+        },
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 2,
+          "unit_price": "354.83",
+          "line_total": "709.66"
+        },
+        {
+          "item_name": "Desk Organizer",
+          "quantity": 7,
+          "unit_price": "454.81",
+          "line_total": "3183.67"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_075.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6285",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6285",
+      "invoice_date": "2026-08-14",
+      "due_date": "2026-09-13",
+      "currency": "INR",
+      "subtotal": "5703.78",
+      "tax": "684.45",
+      "total": "6388.23",
+      "items": [
+        {
+          "item_name": "USB-C Hub",
+          "quantity": 2,
+          "unit_price": "2851.89",
+          "line_total": "5703.78"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_076.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "same_number_new_content",
+    "detail": "reuses Bright Office Supplies invoice number BRI-1942 from invoice_019.pdf with different date/items",
+    "duplicate_of": "invoice_019.pdf",
+    "layout": "classic",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1942",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1942",
+      "invoice_date": "2026-11-06",
+      "due_date": "2027-01-05",
+      "currency": "INR",
+      "subtotal": "17476.32",
+      "tax": "873.82",
+      "total": "18350.14",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 10,
+          "unit_price": "252.38",
+          "line_total": "2523.80"
+        },
+        {
+          "item_name": "Paper Ream",
+          "quantity": 6,
+          "unit_price": "216.97",
+          "line_total": "1301.82"
+        },
+        {
+          "item_name": "Printer Ink",
+          "quantity": 10,
+          "unit_price": "1365.07",
+          "line_total": "13650.70"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_077.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "quantity",
+    "detail": "quantity is blank for line item 'Packaging'",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1254",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1254",
+      "invoice_date": "2026-09-09",
+      "due_date": "2026-10-24",
+      "currency": "INR",
+      "subtotal": "24529.07",
+      "tax": "0.00",
+      "total": "24529.07",
+      "items": [
+        {
+          "item_name": "Delivery",
+          "quantity": 7,
+          "unit_price": "767.63",
+          "line_total": "5373.41"
+        },
+        {
+          "item_name": "Express Courier",
+          "quantity": 10,
+          "unit_price": "1404.22",
+          "line_total": "14042.20"
+        },
+        {
+          "item_name": "Packaging",
+          "quantity": 11,
+          "unit_price": "464.86",
+          "line_total": "5113.46"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_078.pdf",
+    "status": "invalid",
+    "discrepancy": "invalid_date",
+    "subtype": "due_before_invoice",
+    "detail": "due date 2026-10-19 is before invoice date 2026-11-14",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1260",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1260",
+      "invoice_date": "2026-11-14",
+      "due_date": "2026-12-14",
+      "currency": "USD",
+      "subtotal": "19654.30",
+      "tax": "0.00",
+      "total": "19654.30",
+      "items": [
+        {
+          "item_name": "Delivery",
+          "quantity": 10,
+          "unit_price": "830.79",
+          "line_total": "8307.90"
+        },
+        {
+          "item_name": "Packaging",
+          "quantity": 7,
+          "unit_price": "145.60",
+          "line_total": "1019.20"
+        },
+        {
+          "item_name": "Warehousing (per day)",
+          "quantity": 3,
+          "unit_price": "3442.40",
+          "line_total": "10327.20"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_079.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "tax_rate",
+    "detail": "tax rate not stated (tax amount 544.83 is printed)",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1989",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1989",
+      "invoice_date": "2026-09-30",
+      "due_date": "2026-11-29",
+      "currency": "EUR",
+      "subtotal": "4540.27",
+      "tax": "544.83",
+      "total": "5085.10",
+      "items": [
+        {
+          "item_name": "Stapler",
+          "quantity": 3,
+          "unit_price": "171.58",
+          "line_total": "514.74"
+        },
+        {
+          "item_name": "Paper Ream",
+          "quantity": 10,
+          "unit_price": "208.15",
+          "line_total": "2081.50"
+        },
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 11,
+          "unit_price": "176.73",
+          "line_total": "1944.03"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_080.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "exact_resubmission",
+    "detail": "identical copy of invoice_039.pdf (BRI-1959)",
+    "duplicate_of": "invoice_039.pdf",
+    "layout": "table",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1959",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1959",
+      "invoice_date": "2026-10-26",
+      "due_date": "2026-12-25",
+      "currency": "EUR",
+      "subtotal": "5279.52",
+      "tax": "0.00",
+      "total": "5279.52",
+      "items": [
+        {
+          "item_name": "Stapler",
+          "quantity": 12,
+          "unit_price": "210.52",
+          "line_total": "2526.24"
+        },
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 9,
+          "unit_price": "93.32",
+          "line_total": "839.88"
+        },
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 9,
+          "unit_price": "212.60",
+          "line_total": "1913.40"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_081.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-3280",
+    "expected": {
+      "vendor": "Nimbus Cloud Services",
+      "invoice_number": "NCS-3280",
+      "invoice_date": "2026-10-06",
+      "due_date": "2026-10-21",
+      "currency": "INR",
+      "subtotal": "89458.84",
+      "tax": "4472.94",
+      "total": "93931.78",
+      "items": [
+        {
+          "item_name": "Managed Database",
+          "quantity": 11,
+          "unit_price": "8102.71",
+          "line_total": "89129.81"
+        },
+        {
+          "item_name": "Cloud Compute (hours)",
+          "quantity": 9,
+          "unit_price": "35.32",
+          "line_total": "317.88"
+        },
+        {
+          "item_name": "Object Storage (GB)",
+          "quantity": 5,
+          "unit_price": "2.23",
+          "line_total": "11.15"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_082.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "tax_amount",
+    "detail": "18% of 12139.11 is 2185.04, but tax says 2184.04",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1264",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1264",
+      "invoice_date": "2026-11-03",
+      "due_date": "2026-12-03",
+      "currency": "USD",
+      "subtotal": "12139.11",
+      "tax": "2185.04",
+      "total": "14324.15",
+      "items": [
+        {
+          "item_name": "Warehousing (per day)",
+          "quantity": 6,
+          "unit_price": "1814.53",
+          "line_total": "10887.18"
+        },
+        {
+          "item_name": "Express Courier",
+          "quantity": 1,
+          "unit_price": "1251.93",
+          "line_total": "1251.93"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_083.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "same_number_new_content",
+    "detail": "reuses Bright Office Supplies invoice number BRI-1933 from invoice_004.pdf with different date/items",
+    "duplicate_of": "invoice_004.pdf",
+    "layout": "receipt",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1933",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1933",
+      "invoice_date": "2026-09-13",
+      "due_date": "2026-11-12",
+      "currency": "USD",
+      "subtotal": "864.98",
+      "tax": "103.80",
+      "total": "968.78",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 2,
+          "unit_price": "432.49",
+          "line_total": "864.98"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_084.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "tax_amount",
+    "detail": "18% of 31815.21 is 5726.74, but tax says 5721.74",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1266",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1266",
+      "invoice_date": "2026-09-19",
+      "due_date": "2026-10-04",
+      "currency": "USD",
+      "subtotal": "31815.21",
+      "tax": "5726.74",
+      "total": "37541.95",
+      "items": [
+        {
+          "item_name": "Delivery",
+          "quantity": 12,
+          "unit_price": "637.14",
+          "line_total": "7645.68"
+        },
+        {
+          "item_name": "Express Courier",
+          "quantity": 2,
+          "unit_price": "1172.40",
+          "line_total": "2344.80"
+        },
+        {
+          "item_name": "Packaging",
+          "quantity": 2,
+          "unit_price": "259.45",
+          "line_total": "518.90"
+        },
+        {
+          "item_name": "Warehousing (per day)",
+          "quantity": 7,
+          "unit_price": "3043.69",
+          "line_total": "21305.83"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_085.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "unit_cost",
+    "detail": "unit cost is blank for line item 'File Folder Pack'",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1991",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1991",
+      "invoice_date": "2026-08-19",
+      "due_date": "2026-10-18",
+      "currency": "EUR",
+      "subtotal": "7763.75",
+      "tax": "388.19",
+      "total": "8151.94",
+      "items": [
+        {
+          "item_name": "Paper Ream",
+          "quantity": 4,
+          "unit_price": "216.84",
+          "line_total": "867.36"
+        },
+        {
+          "item_name": "Printer Ink",
+          "quantity": 3,
+          "unit_price": "1035.50",
+          "line_total": "3106.50"
+        },
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 4,
+          "unit_price": "206.85",
+          "line_total": "827.40"
+        },
+        {
+          "item_name": "Stapler",
+          "quantity": 10,
+          "unit_price": "170.09",
+          "line_total": "1700.90"
+        },
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 11,
+          "unit_price": "114.69",
+          "line_total": "1261.59"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_086.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-1999",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-1999",
+      "invoice_date": "2026-08-16",
+      "due_date": "2026-09-30",
+      "currency": "INR",
+      "subtotal": "2855.12",
+      "tax": "342.61",
+      "total": "3197.73",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 8,
+          "unit_price": "356.89",
+          "line_total": "2855.12"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_087.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-3282",
+    "expected": {
+      "vendor": "Nimbus Cloud Services",
+      "invoice_number": "NCS-3282",
+      "invoice_date": "2026-09-27",
+      "due_date": "2026-10-12",
+      "currency": "EUR",
+      "subtotal": "7007.03",
+      "tax": "1261.27",
+      "total": "8268.30",
+      "items": [
+        {
+          "item_name": "Managed Database",
+          "quantity": 1,
+          "unit_price": "6866.49",
+          "line_total": "6866.49"
+        },
+        {
+          "item_name": "Object Storage (GB)",
+          "quantity": 5,
+          "unit_price": "2.39",
+          "line_total": "11.95"
+        },
+        {
+          "item_name": "Cloud Compute (hours)",
+          "quantity": 11,
+          "unit_price": "11.69",
+          "line_total": "128.59"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_088.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "same_number_new_content",
+    "detail": "reuses Acme Office Supplies invoice number INV-7118 from invoice_044.pdf with different date/items",
+    "duplicate_of": "invoice_044.pdf",
+    "layout": "receipt",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7118",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7118",
+      "invoice_date": "2026-11-20",
+      "due_date": "2026-12-20",
+      "currency": "EUR",
+      "subtotal": "117770.67",
+      "tax": "5888.53",
+      "total": "123659.20",
+      "items": [
+        {
+          "item_name": "Desk Organizer",
+          "quantity": 2,
+          "unit_price": "781.47",
+          "line_total": "1562.94"
+        },
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 6,
+          "unit_price": "205.26",
+          "line_total": "1231.56"
+        },
+        {
+          "item_name": "Ergonomic Chair",
+          "quantity": 9,
+          "unit_price": "12775.13",
+          "line_total": "114976.17"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_089.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-3291",
+    "expected": {
+      "vendor": "Nimbus Cloud Services",
+      "invoice_number": "NCS-3291",
+      "invoice_date": "2026-11-13",
+      "due_date": "2027-01-12",
+      "currency": "INR",
+      "subtotal": "151049.59",
+      "tax": "18125.95",
+      "total": "169175.54",
+      "items": [
+        {
+          "item_name": "Object Storage (GB)",
+          "quantity": 7,
+          "unit_price": "4.09",
+          "line_total": "28.63"
+        },
+        {
+          "item_name": "Managed Database",
+          "quantity": 6,
+          "unit_price": "3549.09",
+          "line_total": "21294.54"
+        },
+        {
+          "item_name": "Support Plan",
+          "quantity": 11,
+          "unit_price": "11787.48",
+          "line_total": "129662.28"
+        },
+        {
+          "item_name": "Cloud Compute (hours)",
+          "quantity": 6,
+          "unit_price": "10.69",
+          "line_total": "64.14"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_090.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3107",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3107",
+      "invoice_date": "2026-09-15",
+      "due_date": "2026-11-14",
+      "currency": "INR",
+      "subtotal": "41122.12",
+      "tax": "4934.65",
+      "total": "46056.77",
+      "items": [
+        {
+          "item_name": "Freight Charges",
+          "quantity": 5,
+          "unit_price": "6109.97",
+          "line_total": "30549.85"
+        },
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 3,
+          "unit_price": "1079.93",
+          "line_total": "3239.79"
+        },
+        {
+          "item_name": "Loading Labour",
+          "quantity": 12,
+          "unit_price": "611.04",
+          "line_total": "7332.48"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_091.pdf",
+    "status": "invalid",
+    "discrepancy": "missing_field",
+    "subtype": "line_items",
+    "detail": "no line items listed (totals still printed)",
+    "duplicate_of": null,
+    "layout": "table",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3116",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3116",
+      "invoice_date": "2026-11-23",
+      "due_date": "2027-01-07",
+      "currency": "INR",
+      "subtotal": "9404.56",
+      "tax": "1128.55",
+      "total": "10533.11",
+      "items": [
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 11,
+          "unit_price": "854.96",
+          "line_total": "9404.56"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_092.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "subtotal",
+    "detail": "line totals add up to 4434.82, but subtotal says 4439.82",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Metro Logistics",
+    "invoice_number": "MET-1274",
+    "expected": {
+      "vendor": "Metro Logistics",
+      "invoice_number": "MET-1274",
+      "invoice_date": "2026-09-02",
+      "due_date": "2026-10-17",
+      "currency": "INR",
+      "subtotal": "4434.82",
+      "tax": "0.00",
+      "total": "4434.82",
+      "items": [
+        {
+          "item_name": "Express Courier",
+          "quantity": 3,
+          "unit_price": "701.14",
+          "line_total": "2103.42"
+        },
+        {
+          "item_name": "Delivery",
+          "quantity": 5,
+          "unit_price": "466.28",
+          "line_total": "2331.40"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_093.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "BlueRiver Logistics",
+    "invoice_number": "BRL-3119",
+    "expected": {
+      "vendor": "BlueRiver Logistics",
+      "invoice_number": "BRL-3119",
+      "invoice_date": "2026-09-18",
+      "due_date": "2026-10-18",
+      "currency": "INR",
+      "subtotal": "64242.01",
+      "tax": "3212.10",
+      "total": "67454.11",
+      "items": [
+        {
+          "item_name": "Freight Charges",
+          "quantity": 11,
+          "unit_price": "4490.68",
+          "line_total": "49397.48"
+        },
+        {
+          "item_name": "Loading Labour",
+          "quantity": 8,
+          "unit_price": "1300.31",
+          "line_total": "10402.48"
+        },
+        {
+          "item_name": "Fuel Surcharge",
+          "quantity": 5,
+          "unit_price": "888.41",
+          "line_total": "4442.05"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_094.pdf",
+    "status": "invalid",
+    "discrepancy": "miscalculation",
+    "subtype": "line_total",
+    "detail": "'Whiteboard Markers': 4 x 288.13 = 1152.52, but line total says 1142.52",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Bright Office Supplies",
+    "invoice_number": "BRI-2005",
+    "expected": {
+      "vendor": "Bright Office Supplies",
+      "invoice_number": "BRI-2005",
+      "invoice_date": "2026-09-16",
+      "due_date": "2026-10-01",
+      "currency": "INR",
+      "subtotal": "8564.35",
+      "tax": "1027.72",
+      "total": "9592.07",
+      "items": [
+        {
+          "item_name": "File Folder Pack",
+          "quantity": 3,
+          "unit_price": "417.67",
+          "line_total": "1253.01"
+        },
+        {
+          "item_name": "Whiteboard Markers",
+          "quantity": 4,
+          "unit_price": "288.13",
+          "line_total": "1152.52"
+        },
+        {
+          "item_name": "Printer Ink",
+          "quantity": 3,
+          "unit_price": "1027.68",
+          "line_total": "3083.04"
+        },
+        {
+          "item_name": "Stapler",
+          "quantity": 1,
+          "unit_price": "330.10",
+          "line_total": "330.10"
+        },
+        {
+          "item_name": "Paper Ream",
+          "quantity": 8,
+          "unit_price": "343.21",
+          "line_total": "2745.68"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_095.pdf",
+    "status": "invalid",
+    "discrepancy": "invalid_date",
+    "subtype": "impossible_day",
+    "detail": "invoice date 2026-06-31 does not exist",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-3294",
+    "expected": {
+      "vendor": "Nimbus Cloud Services",
+      "invoice_number": "NCS-3294",
+      "invoice_date": "2026-10-09",
+      "due_date": "2026-11-08",
+      "currency": "INR",
+      "subtotal": "43414.26",
+      "tax": "0.00",
+      "total": "43414.26",
+      "items": [
+        {
+          "item_name": "Cloud Compute (hours)",
+          "quantity": 1,
+          "unit_price": "24.99",
+          "line_total": "24.99"
+        },
+        {
+          "item_name": "Managed Database",
+          "quantity": 1,
+          "unit_price": "7157.12",
+          "line_total": "7157.12"
+        },
+        {
+          "item_name": "Object Storage (GB)",
+          "quantity": 9,
+          "unit_price": "3.91",
+          "line_total": "35.19"
+        },
+        {
+          "item_name": "Support Plan",
+          "quantity": 4,
+          "unit_price": "9049.24",
+          "line_total": "36196.96"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_096.pdf",
+    "status": "invalid",
+    "discrepancy": "duplicate",
+    "subtype": "exact_resubmission",
+    "detail": "identical copy of invoice_024.pdf (INV-7100)",
+    "duplicate_of": "invoice_024.pdf",
+    "layout": "table",
+    "vendor": "Acme Office Supplies",
+    "invoice_number": "INV-7100",
+    "expected": {
+      "vendor": "Acme Office Supplies",
+      "invoice_number": "INV-7100",
+      "invoice_date": "2026-09-21",
+      "due_date": "2026-11-05",
+      "currency": "INR",
+      "subtotal": "105151.06",
+      "tax": "12618.13",
+      "total": "117769.19",
+      "items": [
+        {
+          "item_name": "Ergonomic Chair",
+          "quantity": 9,
+          "unit_price": "10961.71",
+          "line_total": "98655.39"
+        },
+        {
+          "item_name": "Notebook Pack",
+          "quantity": 12,
+          "unit_price": "261.20",
+          "line_total": "3134.40"
+        },
+        {
+          "item_name": "Desk Organizer",
+          "quantity": 11,
+          "unit_price": "305.57",
+          "line_total": "3361.27"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_097.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6290",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6290",
+      "invoice_date": "2026-11-11",
+      "due_date": "2026-12-26",
+      "currency": "INR",
+      "subtotal": "42846.03",
+      "tax": "7712.29",
+      "total": "50558.32",
+      "items": [
+        {
+          "item_name": "Mouse",
+          "quantity": 2,
+          "unit_price": "324.90",
+          "line_total": "649.80"
+        },
+        {
+          "item_name": "USB-C Hub",
+          "quantity": 5,
+          "unit_price": "1465.32",
+          "line_total": "7326.60"
+        },
+        {
+          "item_name": "Laptop Stand",
+          "quantity": 3,
+          "unit_price": "2038.65",
+          "line_total": "6115.95"
+        },
+        {
+          "item_name": "Keyboard",
+          "quantity": 12,
+          "unit_price": "2396.14",
+          "line_total": "28753.68"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_098.pdf",
+    "status": "invalid",
+    "discrepancy": "invalid_date",
+    "subtype": "due_before_invoice",
+    "detail": "due date 2026-09-01 is before invoice date 2026-09-06",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6291",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6291",
+      "invoice_date": "2026-09-06",
+      "due_date": "2026-10-06",
+      "currency": "INR",
+      "subtotal": "19695.68",
+      "tax": "0.00",
+      "total": "19695.68",
+      "items": [
+        {
+          "item_name": "USB-C Hub",
+          "quantity": 2,
+          "unit_price": "1190.60",
+          "line_total": "2381.20"
+        },
+        {
+          "item_name": "Laptop Stand",
+          "quantity": 8,
+          "unit_price": "2164.31",
+          "line_total": "17314.48"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_099.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "receipt",
+    "vendor": "Nimbus Cloud Services",
+    "invoice_number": "NCS-3300",
+    "expected": {
+      "vendor": "Nimbus Cloud Services",
+      "invoice_number": "NCS-3300",
+      "invoice_date": "2026-09-19",
+      "due_date": "2026-10-04",
+      "currency": "USD",
+      "subtotal": "43079.85",
+      "tax": "0.00",
+      "total": "43079.85",
+      "items": [
+        {
+          "item_name": "Managed Database",
+          "quantity": 11,
+          "unit_price": "3897.72",
+          "line_total": "42874.92"
+        },
+        {
+          "item_name": "Cloud Compute (hours)",
+          "quantity": 9,
+          "unit_price": "22.77",
+          "line_total": "204.93"
+        }
+      ]
+    }
+  },
+  {
+    "file": "invoice_100.pdf",
+    "status": "valid",
+    "discrepancy": null,
+    "subtype": null,
+    "detail": "all required fields present and arithmetic correct",
+    "duplicate_of": null,
+    "layout": "modern",
+    "vendor": "ABC Technologies",
+    "invoice_number": "ABC-6298",
+    "expected": {
+      "vendor": "ABC Technologies",
+      "invoice_number": "ABC-6298",
+      "invoice_date": "2026-11-08",
+      "due_date": "2026-11-23",
+      "currency": "INR",
+      "subtotal": "40375.20",
+      "tax": "4845.02",
+      "total": "45220.22",
+      "items": [
+        {
+          "item_name": "Monitor",
+          "quantity": 2,
+          "unit_price": "14231.03",
+          "line_total": "28462.06"
+        },
+        {
+          "item_name": "Keyboard",
+          "quantity": 4,
+          "unit_price": "2446.93",
+          "line_total": "9787.72"
+        },
+        {
+          "item_name": "Mouse",
+          "quantity": 2,
+          "unit_price": "1062.71",
+          "line_total": "2125.42"
+        }
+      ]
+    }
+  }
+]
