@@ -7,10 +7,38 @@ import { useAuth } from '../auth/AuthContext'
 import { Button, Spinner } from './ui'
 
 const SUGGESTIONS = {
-  clerk: ['Which of my invoices still need submitting?', 'Do we need a PO for a 12,000 rupee invoice?'],
-  approver: ['Which high-risk invoices are waiting for my approval?', 'Why is invoice BRI-301 flagged?'],
-  auditor: ['Are there open escalations?', 'How much have we spent per vendor in INR?'],
-  admin: ['What is approved but not yet paid?', 'How much have we spent with Bright Office Supplies?'],
+  clerk: [
+    'Which of my invoices still need submitting?',
+    'Which of my invoices were rejected?',
+    'Do we need a PO for a 12,000 rupee invoice?',
+    'What are the payment terms for Bright Office Supplies?',
+    'What details must a vendor invoice include?',
+    'How much have I submitted per vendor in INR?',
+  ],
+  approver: [
+    'Which high-risk invoices are waiting for my approval?',
+    'Why is invoice BRI-301 flagged?',
+    'Which pending invoices are over 1,00,000 INR?',
+    'Does Bright Office Supplies have open purchase orders?',
+    'Who has to approve a large invoice under the policy?',
+    'When should a vendor be suspended?',
+  ],
+  auditor: [
+    'Are there open escalations?',
+    'How much have we spent per vendor in INR?',
+    'Show spend by month this year.',
+    'Which high-risk invoices were approved?',
+    'Which invoices were rejected?',
+    'What does the policy say about matching invoices to POs?',
+  ],
+  admin: [
+    'What is approved but not yet paid?',
+    'How much have we spent with Bright Office Supplies?',
+    'Show spend by cost center in INR.',
+    'Are there open escalations?',
+    'When are approved invoices due for payment under the policy?',
+    'How many quotations are needed for a purchase?',
+  ],
 }
 const TOOL_LABELS = {
   search_invoices: 'searched invoices',

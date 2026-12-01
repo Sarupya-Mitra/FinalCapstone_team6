@@ -1,0 +1,29 @@
+AI assistant (chat)
+- It can't write SQL. It can only call 6 fixed tools: 5 read-only queries with parameters, plus a search over the policy documents (RAG).
+- Results are limited to what the user is allowed to see, so a clerk only sees their own invoices.
+- Requests to act, like "approve" or "pay", are caught before the LLM is called and get a read-only reply.
+- Answers come only from tool results, and the UI shows which lookups were used.
+- It makes at most 4 tool calls per question, and results are truncated.
+
+Vendor matching agent
+- It makes at most 4 tool calls.
+- It can only pick a vendor that one of its own lookups returned.
+- It never sees bank account numbers.
+- A match on name alone is capped at 80% confidence. Below 60%, the file goes to the clerk as "needs vendor".
+
+Invoice review and risk
+- Only rule-based checks count toward the risk score. AI advisory checks never change it.
+- Three critical flags force high risk whatever the score: a bank account mismatch, a suspended vendor, or an exact duplicate.
+- Vendor verification compares the bank account, tax ID and email domain on the document against the vendor master.
+- A person must always approve. High-risk invoices need a written justification.
+- Admins set the risk thresholds.
+
+Reliability and data integrity
+- Duplicates are checked three times: the same file within a batch, the same file uploaded before (SHA-256 hash), and the same vendor plus invoice number.
+- If the AI fails, the app falls back: manual entry for extraction, and a rule-based briefing for review. The mandatory checks still run.
+- When the API returns a 429 (rate limit), the app backs off and retries. It can switch to a local Ollama model with AI_PROVIDER=local.
+
+Gaps the doc admits are missing
+- Separation of duties: one clerk can create the vendor, PO, goods receipt and invoice.
+- There's no step to approve a PO.
+- The database doesn't enforce append-only records or block deletes.
