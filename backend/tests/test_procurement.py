@@ -262,3 +262,58 @@ def test_extraction_sanitizer_keeps_po_number():
 
     assert _sanitize_extraction({"po_number": " PO-2026-0101 "})["po_number"] == "PO-2026-0101"
     assert _sanitize_extraction({"po_number": "null"})["po_number"] is None
+
+
+# ------------------------------------------------------------------
+# Auto-link by items (invoices that print no PO number)
+# ------------------------------------------------------------------
+def _item(name, qty, price):
+    from types import SimpleNamespace
+    return SimpleNamespace(item_name=name, quantity=Decimal(str(qty)), unit_price=Decimal(str(price)))
+
+
+def _po_lines(*rows):
+    """rows: (po_id, item_name, quantity, unit_price)"""
+    return [(po_id, n, Decimal(str(q)), Decimal(str(p))) for po_id, n, q, p in rows]
+
+
+def _find(rows, items):
+    from tests.conftest import FakeConnection
+    conn = FakeConnection(results=[_po_lines(*rows)])
+    return procurement.find_pos_by_items(conn.cursor(), 7, items), conn
+
+
+def test_find_pos_prefers_exact_lines_over_a_bigger_po():
+    rows = [(1, "Keyboard", 2, "100"), (2, "Keyboard", 2, "100"), (2, "Mouse", 3, "50")]
+    hits, conn = _find(rows, [_item("keyboard ", 2, "100")])
+    assert hits == [1]
+    sql, params = conn.executed[0]
+    assert "NOT IN ('cancelled', 'closed')" in sql and params == (7,)
+
+
+def test_find_pos_uses_price_to_break_a_tie():
+    rows = [(1, "Monitor", 5, "12000"), (2, "Monitor", 5, "11000")]
+    assert _find(rows, [_item("Monitor", 5, "11000")])[0] == [2]
+
+
+def test_find_pos_still_links_when_only_the_price_differs():
+    # The price difference is for the PO match check to report
+    assert _find([(1, "Printer Ink", 5, "1200")], [_item("Printer Ink", 5, "1350")])[0] == [1]
+
+
+def test_find_pos_falls_back_to_subset_and_reports_ambiguity():
+    rows = [(1, "Paper", 4, "10"), (1, "Stapler", 1, "5"), (2, "Paper", 4, "10"), (2, "Ink", 1, "9")]
+    assert _find(rows, [_item("Paper", 4, "10")])[0] == [1, 2]
+    assert _find(rows, [_item("Paper", 5, "10")])[0] == []
+
+
+def test_auto_link_only_links_a_unique_match():
+    from tests.conftest import FakeConnection
+    conn = FakeConnection(results=[_po_lines((1, "Mouse", 3, "50"), (2, "Mouse", 3, "50"))])
+    assert procurement.auto_link_po_by_items(conn.cursor(), 11, 7, [_item("Mouse", 3, "50")]) is None
+    assert not any(sql.startswith("UPDATE") for sql, _ in conn.executed)
+
+    conn = FakeConnection(results=[_po_lines((1, "Mouse", 3, "50")), (1,)])
+    assert procurement.auto_link_po_by_items(conn.cursor(), 11, 7, [_item("Mouse", 3, "50")]) == 1
+    sql, params = conn.executed[1]
+    assert sql.startswith("UPDATE invoices") and "po_id IS NULL" in sql and params == (1, 1, 11)

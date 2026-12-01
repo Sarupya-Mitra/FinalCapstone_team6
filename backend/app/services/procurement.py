@@ -177,3 +177,77 @@ def apply_po_reference(cursor, invoice_id: int, po_reference: str | None) -> int
     )
     row = cursor.fetchone()
     return row[0] if row else None
+
+
+def find_pos_by_items(cursor, vendor_id: int, items: list) -> list[int]:
+    """
+    The vendor's best-matching open POs for an invoice's lines, by tier:
+      1. same item names + quantities, and the same unit prices
+      2. same item names + quantities (a price difference is for the PO check to report)
+      3. invoice lines are a subset of the PO, with the same unit prices
+      4. invoice lines are a subset of the PO
+    Returns the POs of the first tier that has any (more than one = ambiguous).
+    Cancelled and closed POs are never considered. Names compare case-insensitively.
+    """
+    def key(name):
+        return (name or "").strip().casefold()
+
+    wanted = {(key(i.item_name), Decimal(str(i.quantity))) for i in items or []}
+    prices = {(key(i.item_name), Decimal(str(i.quantity))): money(i.unit_price)
+              for i in items or [] if getattr(i, "unit_price", None) is not None}
+    if not wanted:
+        return []
+    cursor.execute(
+        """
+        SELECT p.po_id, poi.item_name, poi.quantity, poi.unit_price
+        FROM purchase_orders p
+        JOIN purchase_order_items poi ON poi.po_id = p.po_id
+        WHERE p.vendor_id = %s AND p.status NOT IN ('cancelled', 'closed')
+        """,
+        (vendor_id,),
+    )
+    pos: dict[int, dict] = {}
+    for po_id, name, qty, price in cursor.fetchall():
+        pos.setdefault(po_id, {})[(key(name), Decimal(str(qty)))] = money(price)
+
+    def same_prices(po_lines):
+        return all(po_lines.get(line) == price for line, price in prices.items())
+
+    tiers = [
+        lambda l: set(l) == wanted and same_prices(l),
+        lambda l: set(l) == wanted,
+        lambda l: wanted <= set(l) and same_prices(l),
+        lambda l: wanted <= set(l),
+    ]
+    for test in tiers:
+        hits = sorted(po_id for po_id, po_lines in pos.items() if test(po_lines))
+        if hits:
+            return hits
+    return []
+
+
+def auto_link_po_by_items(cursor, invoice_id: int, vendor_id: int, items: list) -> int | None:
+    """
+    For an invoice that prints no PO number: link the vendor's purchase order
+    whose lines contain every invoice line (find_pos_by_items). Links only
+    when exactly one PO qualifies, so an ambiguous match is left for the
+    clerk. Prices are not compared: a price difference is what the PO match
+    check should report, not a reason to miss the link.
+    Returns the linked po_id (or None).
+    """
+    matches = find_pos_by_items(cursor, vendor_id, items)
+    if len(matches) != 1:
+        return None
+    cursor.execute(
+        """
+        UPDATE invoices i
+        SET po_id = %s,
+            cost_center_id = COALESCE(i.cost_center_id,
+                                      (SELECT cost_center_id FROM purchase_orders WHERE po_id = %s))
+        WHERE i.invoice_id = %s AND i.po_id IS NULL
+        RETURNING i.po_id
+        """,
+        (matches[0], matches[0], invoice_id),
+    )
+    row = cursor.fetchone()
+    return row[0] if row else None

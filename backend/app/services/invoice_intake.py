@@ -23,7 +23,7 @@ from app.services.audit import audit_details
 from app.services.document_converter import ConvertedDocument, convert_to_pdf
 from app.services.document_reader import DocumentReadError
 from app.services.pdf_storage import CompressedPdf, compress_pdf, store_original, upload_pdf
-from app.services.procurement import apply_po_reference
+from app.services.procurement import apply_po_reference, auto_link_po_by_items
 
 # invoices.file_path value for PDFs stored in the invoice_files table
 DB_FILE_PREFIX = "db://invoice_files/"
@@ -339,7 +339,10 @@ def apply_extracted_fields(cursor, invoice_id: int, vendor_id: int,
     update_invoices_table(cursor, invoice_id, validated_result)
     # Record the PO number printed on the invoice and link the matching
     # purchase order of the same vendor (if any).
-    apply_po_reference(cursor, invoice_id, validated_result.po_number)
+    linked_po = apply_po_reference(cursor, invoice_id, validated_result.po_number)
+    if linked_po is None and not validated_result.po_number:
+        # No PO number printed: link the vendor's PO with the same items, if exactly one
+        auto_link_po_by_items(cursor, invoice_id, vendor_id, validated_result.items)
     insert_into_invoice_items_table(cursor, invoice_id, validated_result)
     # Discounts, charges and the tax breakdown
     replace_adjustments(cursor, invoice_id, validated_result.adjustments, source="ai")
